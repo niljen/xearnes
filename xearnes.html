@@ -401,6 +401,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
     <div class="conv-list" id="convList"><div class="conv-empty">&#128172;<br>Aucune conversation<br>sauvegardée</div></div>
     <div class="conv-foot">
       <button class="upg-btn" id="upgBtn" onclick="openUpgradeModal()" title="Abonnements">&#128640; Upgrade</button>
+      <button class="set-btn" id="profBtn" onclick="openProfile()">🖼️ Profil</button>
       <button class="set-btn" id="setBtn" onclick="stToggle()">⚙ Réglages</button>
       <button class="user-btn" id="userBtn" onclick="openLoginModal()">&#128100; Connexion</button>
       <div class="priv-row"><a href="privacy.html" target="_blank" id="privLink">Confidentialité</a><button id="delDataBtn" onclick="deleteMyData()">Supprimer mes données</button></div>
@@ -1817,6 +1818,7 @@ function stClose(){var p=document.getElementById("stPanel");if(p)p.classList.rem
 function stRefreshLabels(){
   var t=_stT();
   var b=document.getElementById("setBtn");if(b)b.textContent=t.btn;
+  var pb=document.getElementById("profBtn");if(pb&&typeof _pfTxt!=="undefined")pb.textContent=_pfT().btn;
   var sp=document.getElementById("stPanel");if(sp&&sp.classList.contains("open"))stRender();
   stSearchLabel();
 }
@@ -6268,21 +6270,82 @@ function logoutUser(){
   localStorage.removeItem("xn_user");
   renderUserBar();
 }
+// ── PROFIL : l'image ou l'emoji de la personne, gardé seulement sur cet appareil (clé xn_avatar, effacée par « Supprimer mes données ») ──
+var _pfTxt={fr:{btn:"🖼️ Profil",title:"🖼️ Mon profil",pick:"📷 Choisir une image",emo:"Ou écris 1 ou 2 lettres et choisis une couleur :",ok:"OK",del:"Retirer",close:"Fermer",note:"Ton image reste seulement sur cet appareil : elle n'est envoyée nulle part.",bad:"Cette image n'a pas pu être ouverte."},
+ sv:{btn:"🖼️ Profil",title:"🖼️ Min profil",pick:"📷 Välj en bild",emo:"Eller skriv 1 eller 2 bokstäver och välj en färg:",ok:"OK",del:"Ta bort",close:"Stäng",note:"Din bild stannar bara på den här enheten: den skickas ingenstans.",bad:"Bilden kunde inte öppnas."},
+ en:{btn:"🖼️ Profile",title:"🖼️ My profile",pick:"📷 Choose an image",emo:"Or type 1 or 2 letters and pick a colour:",ok:"OK",del:"Remove",close:"Close",note:"Your image stays on this device only: it is not sent anywhere.",bad:"This image could not be opened."}};
+function _pfT(){return _pfTxt[currentLang]||_pfTxt.en;}
+function _pfGet(){try{return localStorage.getItem("xn_avatar")||"";}catch(e){return "";}}
+function _pfSet(v){try{if(v)localStorage.setItem("xn_avatar",v);else localStorage.removeItem("xn_avatar");}catch(e){alert("Image trop grande.");}renderUserBar();_pfRender();}
+// Le rond de l'avatar : l'image, l'emoji, ou la lettre de secours
+function _avHtml(letter){
+  var a=_pfGet();
+  if(a.indexOf("data:image/")===0)return '<span class="up-av" style="background:none;padding:0;overflow:hidden"><img src="'+a+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></span>';
+  if(a.indexOf("letters:")===0){var p=a.slice(8).split("|");return '<span class="up-av" style="background:'+escapeHtml(p[1]||"#DAA520")+';color:#fff">'+escapeHtml(p[0]||"?")+'</span>';}
+  return '<span class="up-av">'+letter+'</span>';
+}
+function _pfRender(){
+  var p=document.getElementById("pfPrev");if(!p)return;
+  var a=_pfGet();
+  p.style.background="#DAA520";p.style.color="#000";
+  if(a.indexOf("data:image/")===0){p.innerHTML='<img src="'+a+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';return;}
+  if(a.indexOf("letters:")===0){var q=a.slice(8).split("|");p.textContent=q[0]||"?";p.style.background=q[1]||"#DAA520";p.style.color="#fff";var i=document.getElementById("pfLet");if(i&&!i.value)i.value=q[0]||"";return;}
+  p.textContent="👤";
+}
+function _pfFile(f){
+  if(!f||!/^image\//.test(f.type)){alert(_pfT().bad);return;}
+  var url=URL.createObjectURL(f),img=new Image();
+  img.onload=function(){ // recadré en carré et réduit à 128 × 128 pour rester petit
+    var s=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=128;
+    c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,128,128);
+    URL.revokeObjectURL(url);
+    _pfSet(c.toDataURL("image/jpeg",0.85));
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);alert(_pfT().bad);};
+  img.src=url;
+}
+function openProfile(){
+  var t=_pfT(),old=document.getElementById("pfBox");if(old)old.remove();
+  var o=document.createElement("div");o.id="pfBox";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:flex;align-items:center;justify-content:center";
+  var cols=["#e53935","#e91e99","#8e24aa","#1e88e5","#00acc1","#00a884","#7cb342","#f4511e","#f9a825","#6d4c41","#DAA520","#455a64"];
+  o.innerHTML='<div style="background:#141414;border:1px solid #DAA520;border-radius:16px;padding:22px;max-width:340px;width:90%;color:#f0ede4;text-align:center">'
+   +'<h3 style="color:#DAA520;margin:0 0 14px;font-size:1.05rem">'+t.title+'</h3>'
+   +'<div id="pfPrev" style="width:88px;height:88px;border-radius:50%;background:#DAA520;color:#000;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;overflow:hidden"></div>'
+   +'<input type="file" id="pfFile" accept="image/*" style="display:none">'
+   +'<button id="pfPick" style="width:100%;background:#DAA520;color:#000;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer;margin-bottom:12px">'+t.pick+'</button>'
+   +'<div style="font-size:.8rem;color:#a8a29a;margin-bottom:6px">'+t.emo+'</div>'
+   +'<input id="pfLet" maxlength="2" autocomplete="off" style="width:90px;text-align:center;font-size:1.4rem;font-weight:800;text-transform:uppercase;background:#0a0a0a;border:1px solid #3d3218;color:#f0ede4;border-radius:8px;padding:6px;margin-bottom:8px">'
+   +'<div id="pfCols" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px"></div>'
+   +'<div style="font-size:.72rem;color:#a8a29a;margin-bottom:12px">'+t.note+'</div>'
+   +'<div style="display:flex;gap:8px"><button id="pfDel" style="flex:1;background:none;border:1px solid #3d3218;color:#a8a29a;border-radius:8px;padding:8px;cursor:pointer">'+t.del+'</button><button id="pfClose" style="flex:1;background:none;border:1px solid #DAA520;color:#DAA520;border-radius:8px;padding:8px;cursor:pointer">'+t.close+'</button></div></div>';
+  document.body.appendChild(o);
+  var box=document.getElementById("pfCols"),inp=document.getElementById("pfLet"),cur=_pfGet(),col=cur.indexOf("letters:")===0?(cur.split("|")[1]||cols[0]):cols[0];
+  function saveLetters(){var l=(inp.value||"").toUpperCase().replace(/[^\p{L}\p{N}]/gu,"").slice(0,2);if(l)_pfSet("letters:"+l+"|"+col);}
+  inp.oninput=saveLetters;
+  cols.forEach(function(c){var b=document.createElement("button");b.title=c;b.style.cssText="width:30px;height:30px;border-radius:50%;border:2px solid #141414;cursor:pointer;background:"+c;b.onclick=function(){col=c;if(!inp.value&&me_letter())inp.value=me_letter();saveLetters();};box.appendChild(b);});
+  function me_letter(){var n=(typeof xnUser!=="undefined"&&xnUser&&xnUser.name)||"";return n.slice(0,2).toUpperCase();}
+  document.getElementById("pfPick").onclick=function(){document.getElementById("pfFile").click();};
+  document.getElementById("pfFile").onchange=function(){_pfFile(this.files&&this.files[0]);this.value="";};
+  document.getElementById("pfDel").onclick=function(){_pfSet("");};
+  document.getElementById("pfClose").onclick=function(){o.remove();};
+  o.onclick=function(e){if(e.target===o)o.remove();};
+  _pfRender();
+}
 function renderUserBar(){
   var btn=document.getElementById("userBtn");
   if(!btn)return;
   if(xnUser){
-    btn.innerHTML='<span class="up-av">'+escapeHtml(xnUser.name.charAt(0).toUpperCase())+'</span><span class="up-name">'+escapeHtml(xnUser.name)+'</span>';
+    btn.innerHTML=_avHtml(escapeHtml(xnUser.name.charAt(0).toUpperCase()))+'<span class="up-name">'+escapeHtml(xnUser.name)+'</span>';
     btn.title="Connecté : "+xnUser.name+" — cliquer pour se déconnecter";
     btn.onclick=function(){if(confirm("Se déconnecter de "+xnUser.name+" ?")){logoutUser();}};
   }else if(typeof _xnEmail!=="undefined"&&_xnEmail){
     var _en=_xnEmail.split("@")[0];
-    btn.innerHTML='<span class="up-av">'+escapeHtml(_en.charAt(0).toUpperCase())+'</span><span class="up-name">'+escapeHtml(_en)+'</span>';
+    btn.innerHTML=_avHtml(escapeHtml(_en.charAt(0).toUpperCase()))+'<span class="up-name">'+escapeHtml(_en)+'</span>';
     btn.title="Compte : "+_xnEmail+" — cliquer pour choisir un pseudo";
     btn.onclick=openLoginModal;
   }else{
     var _ca={fr:"Créer un compte",sv:"Skapa konto",en:"Create account",es:"Crear cuenta",de:"Konto erstellen",it:"Crea account",pt:"Criar conta",da:"Opret konto",ja:"アカウント作成",zh:"创建账户",ar:"إنشاء حساب",ru:"Создать аккаунт"};
-    btn.innerHTML='<span class="up-av">&#128100;</span><span class="up-name">'+(_ca[currentLang]||_ca.en)+'</span>';
+    btn.innerHTML=_avHtml('&#128100;')+'<span class="up-name">'+(_ca[currentLang]||_ca.en)+'</span>';
     btn.title=_ca[currentLang]||_ca.en;
     btn.onclick=function(){openLoginModal();if(typeof switchLoginTab==="function")switchLoginTab("register");};
   }
