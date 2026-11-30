@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>À propos · Xearnes</title>
+<link rel="icon" type="image/png" href="logo-192.png">
+<style>
+:root{--bg:#0a0a0a;--card:#141414;--text:#f0ede4;--text2:#a8a29a;--accent:#DAA520;--border:#3d3218}
+@media (prefers-color-scheme: light){:root{--bg:#faf7ef;--card:#ffffff;--text:#1a1710;--text2:#5c564a;--accent:#9a6f00;--border:#e3d9bd}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px 16px 60px}
+main{max-width:760px;margin:0 auto}
+h1{color:var(--accent);font-size:1.8rem;margin:0 0 6px;line-height:1.25}
+h2{color:var(--accent);font-size:1.15rem;margin:34px 0 8px}
+p,li{color:var(--text)}
+.lead{color:var(--text2);font-size:1.02rem;margin-bottom:8px}
+ul{padding-left:22px}
+li{margin:4px 0}
+.nav{display:flex;gap:10px;margin:10px 0 24px;flex-wrap:wrap}
+.nav button{background:var(--card);border:1px solid var(--border);color:var(--text2);border-radius:20px;padding:5px 14px;cursor:pointer;font-size:.85rem}
+.nav button.on{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+.box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin:12px 0}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps li{counter-increment:s;position:relative;padding-left:40px;margin:14px 0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#000;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+.back{display:inline-block;margin-bottom:14px;color:var(--accent);text-decoration:none;font-size:.9rem}
+.upd{color:var(--text2);font-size:.8rem;margin-top:36px}
+a{color:var(--accent)}
+section{display:none}
+section.on{display:block}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">← Xearnes</a>
+<div class="nav">
+  <button data-l="fr">Français</button>
+  <button data-l="sv">Svenska</button>
+  <button data-l="en">English</button>
+</div>
+
+<!-- ═══════════════ FRANÇAIS ═══════════════ -->
+<section id="fr">
+  <h1>À propos de Xearnes</h1>
+  <p class="lead">Xearnes est un assistant d'intelligence artificielle conçu et dirigé par Youssef, un jeune développeur de 11 ans vivant en Suède. Cette page présente le projet, son histoire, son fonctionnement et les principes qui guident son développement.</p>
+
+  <h2>Qu'est-ce que Xearnes ?</h2>
+  <p>Xearnes est un assistant conversationnel accessible depuis un navigateur web ou installable comme application. On peut lui poser des questions, lui demander d'expliquer une notion, de rédiger un texte, de préparer une présentation, d'écrire du code ou simplement de discuter. Il répond dans de nombreuses langues, dont le français, le suédois et l'anglais.</p>
+  <p>Le projet poursuit un objectif simple : offrir un assistant utile, compréhensible et respectueux, en particulier pour les élèves et les familles. Xearnes ne contient pas de publicité, ne vend pas de données et cherche à expliquer clairement ce qu'il fait avec les informations qu'on lui confie.</p>
+
+  <h2>Youssef, le créateur de Xearnes</h2>
+  <p>Youssef a 11 ans et vit en Suède. Il s'intéresse depuis longtemps à la programmation, aux jeux vidéo et à l'intelligence artificielle. Avant Xearnes, il avait déjà travaillé sur d'autres projets, comme des jeux et une application de chat. Xearnes est son projet le plus ambitieux.</p>
+  <p>Youssef est le chef du projet. C'est lui qui prend les décisions importantes : le nom, le logo, le style, les fonctions à ajouter, leur ordre de priorité et la façon dont Xearnes doit parler et se comporter.</p>
+
+  <h2>Son rôle au quotidien</h2>
+  <ul>
+    <li><strong>Il imagine les fonctions.</strong> Le mode code, la voix, les outils d'export, les abonnements, le profil ou encore les réponses longues et détaillées sont nés de ses idées et de ses demandes.</li>
+    <li><strong>Il teste tout.</strong> Il utilise Xearnes, essaie chaque nouveauté, compare les résultats et signale ce qui ne va pas : une voix qui prononce mal le nom, une réponse trop courte, un bouton mal placé.</li>
+    <li><strong>Il choisit les technologies.</strong> Il compare des modèles d'intelligence artificielle et des voix, écoute les exemples, et décide de ce qui est assez bon pour Xearnes.</li>
+    <li><strong>Il fait connaître Xearnes</strong> et s'occupe de sa présentation auprès des utilisateurs.</li>
+  </ul>
+
+  <h2>Ses idées pour l'intelligence artificielle</h2>
+  <p>Youssef ne se contente pas d'utiliser des modèles existants : il a aussi imaginé trois idées d'architecture pour le futur modèle propre à Xearnes.</p>
+  <div class="box">
+    <ul>
+      <li><strong>Dynamic Layer :</strong> un modèle avec un cœur fixe et des couches qui peuvent continuer à apprendre, pour apprendre de nouvelles choses sans oublier les anciennes.</li>
+      <li><strong>Emotional State Vector :</strong> un état qui représente l'humeur de la conversation, pour que l'assistant adapte son ton.</li>
+      <li><strong>Dynamic Knowledge Router :</strong> un mécanisme qui estime à quel point le modèle est sûr de lui, pour aller chercher plus d'informations quand il ne sait pas.</li>
+    </ul>
+  </div>
+  <p>Ces idées sont testées sur de petits modèles d'essai, avec des mesures avant et après, pour savoir lesquelles améliorent vraiment les résultats.</p>
+
+  <h2>Sa vision</h2>
+  <p>Pour Youssef, un bon assistant doit être utile, rapide, honnête et sûr, surtout pour les jeunes. Son objectif à long terme est que Xearnes fonctionne un jour avec son propre modèle, construit de façon responsable.</p>
+
+  <h2>Le projet en bref</h2>
+  <p>Ce qui a commencé comme une petite expérience de chat est devenu une application complète, avec des serveurs, une voix, des outils et des abonnements. Le projet est mené avec l'aide de sa famille, en particulier pour la sécurité, le droit et les finances, et avec des outils modernes de développement logiciel.</p>
+
+  <h2>Comment fonctionne Xearnes</h2>
+  <p>Lorsque vous envoyez un message, celui-ci passe d'abord par un petit serveur relais, qui décide où la question doit être traitée :</p>
+  <ul>
+    <li>les questions qui contiennent des informations personnelles, et les questions sur l'identité de Xearnes, sont traitées uniquement sur le serveur du projet en Suède ;</li>
+    <li>les autres questions sont traitées par un modèle de langage hébergé chez un fournisseur spécialisé, choisi parce qu'il ne conserve pas les messages et ne les utilise pas pour entraîner ses modèles ;</li>
+    <li>si un service ne répond pas, Xearnes passe automatiquement à une solution de secours.</li>
+  </ul>
+  <p>Votre historique de conversations, vos réglages et votre profil restent sur votre appareil. Les détails complets se trouvent dans la page <a href="privacy.html#fr">Confidentialité</a>.</p>
+
+  <h2>Les principes du projet</h2>
+  <div class="box">
+    <ul>
+      <li><strong>Confidentialité :</strong> le moins de données possible, aucune conservation des conversations sur nos serveurs, aucune vente de données.</li>
+      <li><strong>Sécurité des enfants :</strong> le chat gratuit est accessible sans compte ; les comptes payants et les paiements sont réservés aux adultes ; Xearnes rappelle de ne jamais partager d'informations personnelles.</li>
+      <li><strong>Honnêteté :</strong> une intelligence artificielle peut se tromper. Xearnes l'indique sous ses réponses et est conçu pour dire quand il n'est pas sûr, plutôt que d'inventer.</li>
+      <li><strong>Transparence :</strong> les services techniques utilisés et la façon dont les données circulent sont décrits publiquement.</li>
+      <li><strong>Pas de publicité :</strong> Xearnes est financé par ses abonnements, pas par la publicité.</li>
+    </ul>
+  </div>
+
+  <h2>Ce que Xearnes sait faire aujourd'hui</h2>
+  <ul>
+    <li>Répondre à des questions et expliquer des notions en détail, dans de nombreuses langues.</li>
+    <li>Rédiger des textes, des résumés, des lettres et des présentations, exportables en PDF, Word ou PowerPoint.</li>
+    <li>Écrire et expliquer du code dans le mode code.</li>
+    <li>Lire ses réponses à voix haute.</li>
+    <li>Préparer des brouillons de mails et des événements d'agenda, sans accéder à votre boîte mail ni à votre agenda.</li>
+    <li>Garder l'historique des conversations sur votre appareil, avec un profil personnalisable.</li>
+  </ul>
+
+  <h2>La suite</h2>
+  <p>L'objectif à long terme est de développer un modèle d'intelligence artificielle propre au projet, entraîné de manière responsable, avec des données dont l'utilisation est autorisée. Ce travail se fait par étapes : de petits modèles d'essai sont d'abord entraînés et mesurés, avant tout entraînement plus important. De nouvelles fonctions sont aussi prévues pour l'école, la programmation et l'organisation.</p>
+
+  <h2>Qui fait Xearnes</h2>
+  <p>Xearnes est développé par <strong>l'équipe Xearnes</strong>, en Suède. Le projet est conçu et dirigé par Youssef.</p>
+
+  <h2>Contact</h2>
+  <div class="box">Pour une question, une remarque ou une demande concernant vos données : <a href="mailto:xearnes.ai@gmail.com">xearnes.ai@gmail.com</a><br>Voir aussi les <a href="conditions.html#fr">conditions</a> et la page <a href="privacy.html#fr">confidentialité</a>.</div>
+</section>
+
+<!-- ═══════════════ SVENSKA ═══════════════ -->
+<section id="sv">
+  <h1>Om Xearnes</h1>
+  <p class="lead">Xearnes är en AI-assistent som har utformats och leds av Youssef, en 11-årig ung utvecklare som bor i Sverige. Den här sidan beskriver projektet, dess historia, hur det fungerar och principerna bakom utvecklingen.</p>
+
+  <h2>Vad är Xearnes?</h2>
+  <p>Xearnes är en samtalsassistent som går att använda i en webbläsare eller installera som app. Man kan ställa frågor, be den förklara något, skriva en text, förbereda en presentation, skriva kod eller bara prata. Den svarar på många språk, bland annat svenska, franska och engelska.</p>
+  <p>Projektet har ett enkelt mål: att erbjuda en användbar, begriplig och respektfull assistent, särskilt för elever och familjer. Xearnes har ingen reklam, säljer inga uppgifter och försöker tydligt förklara vad den gör med informationen den får.</p>
+
+  <h2>Youssef, skaparen av Xearnes</h2>
+  <p>Youssef är 11 år och bor i Sverige. Han har länge varit intresserad av programmering, datorspel och artificiell intelligens. Före Xearnes hade han redan arbetat med andra projekt, till exempel spel och en chattapp. Xearnes är hans mest ambitiösa projekt.</p>
+  <p>Youssef är projektledare. Det är han som fattar de viktiga besluten: namnet, logotypen, stilen, vilka funktioner som ska läggas till, i vilken ordning, och hur Xearnes ska prata och bete sig.</p>
+
+  <h2>Hans roll i vardagen</h2>
+  <ul>
+    <li><strong>Han hittar på funktionerna.</strong> Kodläget, rösten, exportverktygen, prenumerationerna, profilen och de långa, utförliga svaren kommer från hans idéer och önskemål.</li>
+    <li><strong>Han testar allt.</strong> Han använder Xearnes, provar varje nyhet, jämför resultaten och säger till när något inte fungerar: en röst som uttalar namnet fel, ett för kort svar, en knapp på fel ställe.</li>
+    <li><strong>Han väljer tekniken.</strong> Han jämför AI-modeller och röster, lyssnar på exempel och bestämmer vad som är tillräckligt bra för Xearnes.</li>
+    <li><strong>Han gör Xearnes känt</strong> och ansvarar för hur det presenteras för användarna.</li>
+  </ul>
+
+  <h2>Hans idéer för artificiell intelligens</h2>
+  <p>Youssef nöjer sig inte med att använda befintliga modeller: han har också tänkt ut tre arkitekturidéer för Xearnes framtida egna modell.</p>
+  <div class="box">
+    <ul>
+      <li><strong>Dynamic Layer:</strong> en modell med en fast kärna och lager som kan fortsätta lära sig, för att lära sig nya saker utan att glömma de gamla.</li>
+      <li><strong>Emotional State Vector:</strong> ett tillstånd som speglar stämningen i samtalet, så att assistenten kan anpassa sin ton.</li>
+      <li><strong>Dynamic Knowledge Router:</strong> en mekanism som uppskattar hur säker modellen är, så att den kan hämta mer information när den inte vet.</li>
+    </ul>
+  </div>
+  <p>Idéerna testas på små testmodeller, med mätningar före och efter, för att se vilka som verkligen förbättrar resultaten.</p>
+
+  <h2>Hans vision</h2>
+  <p>För Youssef ska en bra assistent vara användbar, snabb, ärlig och säker, särskilt för unga. Hans långsiktiga mål är att Xearnes en dag ska fungera med en egen modell, byggd på ett ansvarsfullt sätt.</p>
+
+  <h2>Projektet i korthet</h2>
+  <p>Det som började som ett litet chattexperiment har blivit en komplett app, med servrar, röst, verktyg och prenumerationer. Projektet drivs med hjälp av hans familj, särskilt i frågor om säkerhet, juridik och ekonomi, och med moderna verktyg för programvaruutveckling.</p>
+
+  <h2>Hur Xearnes fungerar</h2>
+  <p>När du skickar ett meddelande går det först via en liten reläserver som avgör var frågan ska behandlas:</p>
+  <ul>
+    <li>frågor som innehåller personuppgifter, och frågor om vem som har skapat Xearnes, behandlas bara på projektets server i Sverige;</li>
+    <li>andra frågor behandlas av en språkmodell hos en specialiserad leverantör, vald för att den inte sparar meddelanden och inte använder dem för att träna sina modeller;</li>
+    <li>om en tjänst inte svarar byter Xearnes automatiskt till en reservlösning.</li>
+  </ul>
+  <p>Din samtalshistorik, dina inställningar och din profil stannar på din enhet. Alla detaljer finns på sidan <a href="privacy.html#sv">Integritet</a>.</p>
+
+  <h2>Projektets principer</h2>
+  <div class="box">
+    <ul>
+      <li><strong>Integritet:</strong> så lite data som möjligt, inga samtal sparas på våra servrar, ingen försäljning av uppgifter.</li>
+      <li><strong>Barns säkerhet:</strong> den gratis chatten fungerar utan konto; betalkonton och betalningar är endast för vuxna; Xearnes påminner om att aldrig dela personuppgifter.</li>
+      <li><strong>Ärlighet:</strong> en AI kan ha fel. Xearnes visar det under sina svar och är byggd för att säga när den inte är säker, i stället för att hitta på.</li>
+      <li><strong>Öppenhet:</strong> de tekniska tjänster som används och hur uppgifterna flödar beskrivs offentligt.</li>
+      <li><strong>Ingen reklam:</strong> Xearnes finansieras av prenumerationer, inte av reklam.</li>
+    </ul>
+  </div>
+
+  <h2>Vad Xearnes kan i dag</h2>
+  <ul>
+    <li>Svara på frågor och förklara saker utförligt, på många språk.</li>
+    <li>Skriva texter, sammanfattningar, brev och presentationer, som kan exporteras till PDF, Word eller PowerPoint.</li>
+    <li>Skriva och förklara kod i kodläget.</li>
+    <li>Läsa upp sina svar.</li>
+    <li>Förbereda utkast till e-post och kalenderhändelser, utan åtkomst till din e-post eller kalender.</li>
+    <li>Spara samtalshistoriken på din enhet, med en profil som du kan anpassa.</li>
+  </ul>
+
+  <h2>Vad som kommer</h2>
+  <p>Det långsiktiga målet är att utveckla en egen AI-modell för projektet, tränad på ett ansvarsfullt sätt med data som får användas. Arbetet sker steg för steg: små testmodeller tränas och mäts först, innan någon större träning. Nya funktioner planeras också för skolan, programmering och organisation.</p>
+
+  <h2>Vem gör Xearnes</h2>
+  <p>Xearnes utvecklas av <strong>Xearnes-teamet</strong> i Sverige. Projektet är utformat och leds av Youssef.</p>
+
+  <h2>Kontakt</h2>
+  <div class="box">För frågor, synpunkter eller önskemål om dina uppgifter: <a href="mailto:xearnes.ai@gmail.com">xearnes.ai@gmail.com</a><br>Se även <a href="conditions.html#sv">villkoren</a> och sidan <a href="privacy.html#sv">integritet</a>.</div>
+</section>
+
+<!-- ═══════════════ ENGLISH ═══════════════ -->
+<section id="en">
+  <h1>About Xearnes</h1>
+  <p class="lead">Xearnes is an artificial intelligence assistant designed and led by Youssef, an 11-year-old developer living in Sweden. This page describes the project, its history, how it works and the principles behind its development.</p>
+
+  <h2>What is Xearnes?</h2>
+  <p>Xearnes is a conversational assistant that works in a web browser or can be installed as an app. You can ask it questions, ask it to explain an idea, write a text, prepare a presentation, write code, or simply chat. It answers in many languages, including English, French and Swedish.</p>
+  <p>The project has a simple goal: to offer an assistant that is useful, easy to understand and respectful, especially for students and families. Xearnes has no advertising, does not sell data, and aims to explain clearly what it does with the information you give it.</p>
+
+  <h2>Youssef, the creator of Xearnes</h2>
+  <p>Youssef is 11 years old and lives in Sweden. He has long been interested in programming, video games and artificial intelligence. Before Xearnes, he had already worked on other projects, such as games and a chat app. Xearnes is his most ambitious project.</p>
+  <p>Youssef is the project lead. He makes the important decisions: the name, the logo, the style, which features to add, in which order, and how Xearnes should talk and behave.</p>
+
+  <h2>His role day to day</h2>
+  <ul>
+    <li><strong>He comes up with the features.</strong> Code mode, the voice, the export tools, the subscriptions, the profile and the long, detailed answers all came from his ideas and requests.</li>
+    <li><strong>He tests everything.</strong> He uses Xearnes, tries every new feature, compares results and reports what doesn't work: a voice that says the name wrong, an answer that is too short, a button in the wrong place.</li>
+    <li><strong>He chooses the technology.</strong> He compares AI models and voices, listens to samples and decides what is good enough for Xearnes.</li>
+    <li><strong>He spreads the word about Xearnes</strong> and looks after how it is presented to users.</li>
+  </ul>
+
+  <h2>His ideas for artificial intelligence</h2>
+  <p>Youssef does not just use existing models: he has also come up with three architecture ideas for Xearnes's own future model.</p>
+  <div class="box">
+    <ul>
+      <li><strong>Dynamic Layer:</strong> a model with a fixed core and layers that can keep learning, so it can learn new things without forgetting old ones.</li>
+      <li><strong>Emotional State Vector:</strong> a state that reflects the mood of the conversation, so the assistant can adapt its tone.</li>
+      <li><strong>Dynamic Knowledge Router:</strong> a mechanism that estimates how confident the model is, so it can look for more information when it doesn't know.</li>
+    </ul>
+  </div>
+  <p>These ideas are tested on small test models, with measurements before and after, to find out which ones really improve the results.</p>
+
+  <h2>His vision</h2>
+  <p>For Youssef, a good assistant must be useful, fast, honest and safe, especially for young people. His long-term goal is for Xearnes to run one day on its own model, built responsibly.</p>
+
+  <h2>The project in short</h2>
+  <p>What started as a small chat experiment has become a complete app, with servers, a voice, tools and subscriptions. The project is carried out with the help of his family, especially on security, legal and financial matters, and with modern software development tools.</p>
+
+  <h2>How Xearnes works</h2>
+  <p>When you send a message, it first goes through a small relay server that decides where the question should be handled:</p>
+  <ul>
+    <li>questions that contain personal information, and questions about who made Xearnes, are handled only on the project's server in Sweden;</li>
+    <li>other questions are handled by a language model at a specialised provider, chosen because it does not keep messages and does not use them to train its models;</li>
+    <li>if a service does not answer, Xearnes automatically switches to a backup.</li>
+  </ul>
+  <p>Your conversation history, settings and profile stay on your device. Full details are on the <a href="privacy.html#en">Privacy</a> page.</p>
+
+  <h2>The project's principles</h2>
+  <div class="box">
+    <ul>
+      <li><strong>Privacy:</strong> as little data as possible, no conversations kept on our servers, no selling of data.</li>
+      <li><strong>Children's safety:</strong> the free chat works without an account; paid accounts and payments are for adults only; Xearnes reminds users never to share personal information.</li>
+      <li><strong>Honesty:</strong> an AI can make mistakes. Xearnes says so under its answers and is designed to say when it is not sure, rather than make things up.</li>
+      <li><strong>Transparency:</strong> the technical services used and the way data flows are described publicly.</li>
+      <li><strong>No advertising:</strong> Xearnes is funded by its subscriptions, not by advertising.</li>
+    </ul>
+  </div>
+
+  <h2>What Xearnes can do today</h2>
+  <ul>
+    <li>Answer questions and explain ideas in detail, in many languages.</li>
+    <li>Write texts, summaries, letters and presentations, exportable to PDF, Word or PowerPoint.</li>
+    <li>Write and explain code in code mode.</li>
+    <li>Read its answers aloud.</li>
+    <li>Prepare email drafts and calendar events, without access to your mailbox or calendar.</li>
+    <li>Keep the conversation history on your device, with a customisable profile.</li>
+  </ul>
+
+  <h2>What comes next</h2>
+  <p>The long-term goal is to develop the project's own AI model, trained responsibly, on data that may be used for that purpose. This work happens step by step: small test models are trained and measured first, before any larger training. New features are also planned for school, programming and organisation.</p>
+
+  <h2>Who makes Xearnes</h2>
+  <p>Xearnes is developed by <strong>The Xearnes team</strong> in Sweden. The project is designed and led by Youssef.</p>
+
+  <h2>Contact</h2>
+  <div class="box">For a question, a comment or a request about your data: <a href="mailto:xearnes.ai@gmail.com">xearnes.ai@gmail.com</a><br>See also the <a href="conditions.html#en">terms</a> and the <a href="privacy.html#en">privacy</a> page.</div>
+</section>
+
+<p class="upd">2026-11-30</p>
+</main>
+<script>
+(function(){
+  var ok=["fr","sv","en"];
+  var q=(location.hash||"").replace("#","");
+  var l=ok.indexOf(q)>=0?q:((navigator.language||"en").toLowerCase().slice(0,2));
+  if(ok.indexOf(l)<0)l="en";
+  function show(x){
+    ok.forEach(function(k){document.getElementById(k).className=(k===x?"on":"");});
+    [].forEach.call(document.querySelectorAll(".nav button"),function(b){b.className=(b.getAttribute("data-l")===x?"on":"");});
+    document.documentElement.lang=x;
+  }
+  [].forEach.call(document.querySelectorAll(".nav button"),function(b){b.onclick=function(){show(b.getAttribute("data-l"));};});
+  show(l);
+})();
+</script>
+</body>
+</html>

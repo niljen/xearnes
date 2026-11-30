@@ -404,7 +404,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
       <button class="set-btn" id="profBtn" onclick="openProfile()">🖼️ Profil</button>
       <button class="set-btn" id="setBtn" onclick="stToggle()">⚙ Réglages</button>
       <button class="user-btn" id="userBtn" onclick="openLoginModal()">&#128100; Connexion</button>
-      <div class="priv-row"><a href="privacy.html" target="_blank" id="privLink">Confidentialité</a><button id="delDataBtn" onclick="deleteMyData()">Supprimer mes données</button></div>
+      <div class="priv-row"><a href="about.html" target="_blank" id="aboutLink">À propos</a> · <a href="privacy.html" target="_blank" id="privLink">Confidentialité</a><button id="delDataBtn" onclick="deleteMyData()">Supprimer mes données</button></div>
     </div>
   </div>
   <div class="chat-wrap">
@@ -1795,6 +1795,7 @@ function _updateSidebarText(l){
   var a=document.getElementById("convTitle");if(a)a.textContent=t.title;
   var n=document.getElementById("convNewBtn");if(n)n.textContent=t.nw;
   var pl=document.getElementById("privLink");if(pl)pl.textContent=t.priv;
+  var al=document.getElementById("aboutLink");if(al){var at={fr:"À propos",sv:"Om oss",en:"About"};al.textContent=at[currentLang]||at.en;al.href="about.html#"+(at[currentLang]?currentLang:"en");}
   var dd=document.getElementById("delDataBtn");if(dd)dd.textContent=t.del;
   if(typeof stRefreshLabels==="function")stRefreshLabels();
   if(typeof renderUserBar==="function")renderUserBar();
