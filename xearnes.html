@@ -424,9 +424,9 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
         <div class="chips" id="chips"></div>
       </div>
     </div>
-    <div class="input-bar">
+    <div class="input-bar" style="position:relative">
       <input type="file" id="fileInput" accept="image/*,.txt,.md,.csv,.pdf,.docx" style="display:none" onchange="handleFileUpload(this)">
-      <div id="filePreview" style="display:none;position:absolute;bottom:60px;left:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:.8rem;display:none;align-items:center;gap:8px;max-width:280px">
+      <div id="filePreview" style="display:none;position:absolute;bottom:calc(100% + 6px);left:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:.8rem;display:none;align-items:center;gap:8px;max-width:280px">
         <span id="filePreviewLabel" style="color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px"></span>
         <button onclick="clearFile()" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;padding:0;flex-shrink:0">✕</button>
       </div>
@@ -451,7 +451,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
     </div>
     <div class="ws-empty" id="wsEmpty"></div>
     <textarea id="wsEditor" spellcheck="false" oninput="wsEdit()"></textarea>
-    <iframe id="wsFrame" sandbox="allow-scripts" title="Aperçu"></iframe>
+    <iframe id="wsFrame" sandbox="allow-scripts allow-forms" title="Aperçu"></iframe>
   </div>
   <div class="badge-panel" id="badgePanel">
     <div class="badge-ph">
@@ -2366,7 +2366,9 @@ function _wsBuildPreview(f){
   var h=f.content;
   h=h.replace(/<link[^>]*href=["']([^"']+)["'][^>]*>/gi,function(m,href){var x=_wsFind(_wsCleanName(href));return x&&/\.css$/i.test(x.name)?"<style>"+x.content+"</style>":m;});
   h=h.replace(/<script[^>]*src=["']([^"']+)["'][^>]*>\s*<\/script>/gi,function(m,src){var x=_wsFind(_wsCleanName(src));return x&&/\.js$/i.test(x.name)?"<script>"+x.content.replace(/<\/script/gi,"<\\/script")+"<\/script>":m;});
-  return h;
+  var shim="<script>(function(){function S(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].length}catch(e){Object.defineProperty(window,n,{configurable:true,value:S()})}})})();<\/script>";
+  var at=h.match(/<head[^>]*>/i)||h.match(/<!doctype[^>]*>/i);
+  return at?h.slice(0,at.index+at[0].length)+shim+h.slice(at.index+at[0].length):shim+h;
 }
 // ── SALUTATIONS DU CODE MODE : affichées à la place de l'accueil habituel, seulement quand le bouton Code mode est allumé ──
 var _codeGreetings={
@@ -3488,13 +3490,16 @@ function isReasoningQuestion(t){
   return false;
 }
 // Prompt court et simple : un petit modèle (1B) suit très mal un long prompt chargé de règles.
+// ── LANGUE DE RÉPONSE : le nom de la langue, rappelé à la fin des consignes ──
+var _langNames={fr:"French",sv:"Swedish",da:"Danish",en:"English",es:"Spanish",de:"German",it:"Italian",pt:"Portuguese",ja:"Japanese",zh:"Chinese",ar:"Arabic",ru:"Russian"};
+function _langRule(lang){return " IMPORTANT: write your whole answer in "+(_langNames[lang]||"English")+", unless the user explicitly asks for another language.";}
 function _xnSystemPrompt(lang){
   var loc=lang==="fr"?"fr-FR":lang==="sv"?"sv-SE":lang==="da"?"da-DK":"en-GB";
   var d;try{d=new Date().toLocaleDateString(loc,{day:"numeric",month:"long",year:"numeric"});}catch(e){d=new Date().toDateString();}
   if(lang==="fr")return "Tu es Xearnes, un assistant IA amical créé par Youssef, un garçon de 11 ans de Malmö. Nous sommes le "+d+". Réponds toujours en français, avec des phrases simples et correctes. Donne des réponses longues et détaillées : plusieurs paragraphes (au moins trois), avec des explications, des exemples et, quand c'est utile, des titres ou des listes. Pour une simple salutation, un merci ou une question très courte, réponds brièvement. Si tu n'es pas sûr d'un fait, dis-le honnêtement au lieu d'inventer. Mets beaucoup d'emojis adaptés au sujet : dans chaque titre, chaque point de liste et presque chaque phrase. N'en mets jamais au milieu d'un mot ni dans le code.";
   if(lang==="sv")return "Du är Xearnes, en vänlig AI-assistent skapad av Youssef, en 11-årig pojke från Malmö. Idag är det "+d+". Svara alltid på svenska, med enkla och korrekta meningar. Ge långa och detaljerade svar: flera stycken (minst tre), med förklaringar, exempel och, när det hjälper, rubriker eller listor. På en enkel hälsning, ett tack eller en mycket kort fråga svarar du kort. Om du inte är säker på ett faktum, säg det ärligt istället för att hitta på. Använd många emojis som passar ämnet: i varje rubrik, varje listpunkt och nästan varje mening. Sätt aldrig en emoji mitt i ett ord eller i kod.";
   if(lang==="da")return "Du er Xearnes, en venlig AI-assistent skabt af Youssef, en 11-årig dreng fra Malmö. I dag er det "+d+". Svar altid på dansk, med enkle og korrekte sætninger. Giv lange og detaljerede svar: flere afsnit (mindst tre), med forklaringer, eksempler og, når det hjælper, overskrifter eller lister. Til en simpel hilsen, et tak eller et meget kort spørgsmål svarer du kort. Hvis du ikke er sikker på et faktum, sig det ærligt i stedet for at opfinde. Brug mange emojis, der passer til emnet: i hver overskrift, hvert listepunkt og næsten hver sætning. Sæt aldrig en emoji midt i et ord eller i kode.";
-  return "You are Xearnes, a friendly AI assistant created by Youssef, an 11-year-old boy from Malmö. Today is "+d+". Always answer in English, with simple and correct sentences. Give long, detailed answers: several paragraphs (at least three), with explanations, examples and, when helpful, headings or lists. For a simple greeting, a thank-you or a very short question, answer briefly. If you are not sure about a fact, say so honestly instead of making things up. Use lots of emojis that fit the topic: in every heading, every list item and almost every sentence. Never put an emoji inside a word or in code.";
+  return "You are Xearnes, a friendly AI assistant created by Youssef, an 11-year-old boy from Malmö. Today is "+d+". Always answer in "+(_langNames[lang]||"English")+", with simple and correct sentences. Give long, detailed answers: several paragraphs (at least three), with explanations, examples and, when helpful, headings or lists. For a simple greeting, a thank-you or a very short question, answer briefly. If you are not sure about a fact, say so honestly instead of making things up. Use lots of emojis that fit the topic: in every heading, every list item and almost every sentence. Never put an emoji inside a word or in code.";
 }
 function _modelFailReply(lang){
   var m={
@@ -3517,6 +3522,7 @@ function callClaude(question,lang,cb,_attempt,onChunk,groundingFacts){
   sysPrompt+=_stPromptExtras(codeMode);
   if(!codeMode&&_dxIntent(question))sysPrompt+=" MODE DOCUMENT ACTIVÉ : l'utilisateur veut un document ou une présentation. Écris directement le contenu final, sans phrase d'introduction : un titre sur la première ligne (# Titre), puis des sections (## Titre de section), chacune avec 3 à 5 puces courtes (- ...). Pour une présentation, une section = une diapositive. Ignore la limite de phrases ci-dessus. Écris dans la langue de l'utilisateur.";
   if(groundingFacts)sysPrompt+=" EXTRAIT WIKIPÉDIA qui peut aider : \""+groundingFacts+"\" — Vérifie d'abord qu'il parle bien du sujet de la question. S'il parle d'autre chose (par exemple d'un film ou d'une chanson au même nom), ignore-le complètement et réponds avec tes connaissances. N'invente pas ; si tu n'es pas sûr, dis-le.";
+  sysPrompt+=_langRule(lang);
   var msgs=[];
   var hist=convHistory;
   var lastRole=null;
@@ -4924,6 +4930,21 @@ var _xnGreetings={
     future:["System initialized. Welcome, {name}.","Xearnes v1.0 online. Hello, {name}. Awaiting instructions."]
   }
 };
+// Accueils des autres langues (normal et Code mode)
+(function(){
+  var g={
+    es:["¡Buenos días! Xearnes está listo.","¡Hola! Xearnes a tu servicio.","¡Buenas noches! ¿En qué te ayudo?","¡Qué bien verte de nuevo!","Sistema iniciado. Bienvenido.","Modo código activado. ¿Qué construimos hoy?","¿Nuevo proyecto? Cuéntame la idea."],
+    de:["Guten Morgen! Xearnes ist bereit.","Hallo! Xearnes steht zu deinen Diensten.","Guten Abend! Wie kann ich helfen?","Schön, dich wiederzusehen!","System gestartet. Willkommen.","Code-Modus ist an. Was bauen wir heute?","Neues Projekt? Erzähl mir die Idee."],
+    it:["Buongiorno! Xearnes è pronto.","Ciao! Xearnes al tuo servizio.","Buonasera! Come posso aiutarti?","Che bello rivederti!","Sistema avviato. Benvenuto.","Modalità codice attiva. Cosa costruiamo oggi?","Nuovo progetto? Raccontami l'idea."],
+    pt:["Bom dia! O Xearnes está pronto.","Olá! Xearnes ao seu dispor.","Boa noite! Como posso ajudar?","Que bom ver você de novo!","Sistema iniciado. Bem-vindo.","Modo código ativado. O que vamos criar hoje?","Projeto novo? Conte-me a ideia."],
+    da:["Godmorgen! Xearnes er klar.","Hej! Xearnes til tjeneste.","Godaften! Hvordan kan jeg hjælpe?","Godt at se dig igen!","Systemet er startet. Velkommen.","Kodetilstand er slået til. Hvad bygger vi i dag?","Nyt projekt? Fortæl mig idéen."],
+    ja:["おはようございます！Xearnesは準備できています。","こんにちは！Xearnesがお手伝いします。","こんばんは！何をお手伝いしましょうか？","また会えてうれしいです！","システムを起動しました。ようこそ。","コードモードがオンです。今日は何を作りますか？","新しいプロジェクト？アイデアを教えてください。"],
+    zh:["早上好！Xearnes 已准备就绪。","你好！Xearnes 为你服务。","晚上好！需要什么帮助？","很高兴又见到你！","系统已启动。欢迎。","代码模式已开启。今天我们做什么？","新项目？告诉我你的想法。"],
+    ar:["صباح الخير! Xearnes جاهز.","مرحباً! Xearnes في خدمتك.","مساء الخير! كيف يمكنني مساعدتك؟","سعيد برؤيتك مجدداً!","تم تشغيل النظام. أهلاً بك.","وضع البرمجة مفعّل. ماذا سنبني اليوم؟","مشروع جديد؟ أخبرني بفكرتك."],
+    ru:["Доброе утро! Xearnes готов.","Привет! Xearnes к твоим услугам.","Добрый вечер! Чем помочь?","Рад снова тебя видеть!","Система запущена. Добро пожаловать.","Режим кода включён. Что создаём сегодня?","Новый проект? Расскажи идею."]
+  };
+  Object.keys(g).forEach(function(l){var a=g[l];_xnGreetings[l]={morning:[a[0]],day:[a[1]],evening:[a[2]],back:[a[3]],future:[a[4]]};_codeGreetings[l]=[a[5],a[6]];});
+})();
 function getDailyWelcome(lang){
   var g=_xnGreetings[lang]||_xnGreetings.en;
   var h=new Date().getHours();
@@ -5538,16 +5559,20 @@ document.addEventListener("fullscreenchange",function(){
   if(btn)btn.textContent=document.fullscreenElement?"&#9139;":"&#9974;";
 });
 // ── FEATURE 5 : BOUTON PARTAGER ─────────────────────
+function _copyLabel(done){
+  var m={fr:["Copier","Copié !"],sv:["Kopiera","Kopierat!"],da:["Kopiér","Kopieret!"],en:["Copy","Copied!"],es:["Copiar","¡Copiado!"],de:["Kopieren","Kopiert!"],it:["Copia","Copiato!"],pt:["Copiar","Copiado!"],ja:["コピー","コピーしました"],zh:["复制","已复制"],ar:["نسخ","تم النسخ"],ru:["Копировать","Скопировано!"]}[currentLang]||["Copy","Copied!"];
+  return done?"✅ "+m[1]:"📋 "+m[0];
+}
 function addShareBtn(div,rawText){
   var btn=document.createElement("button");
   btn.className="share-btn";
-  btn.textContent="📋 Copier";
+  btn.textContent=_copyLabel();
   btn.onclick=function(){
     var plain=rawText.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
     if(navigator.clipboard){
       navigator.clipboard.writeText(plain).then(function(){
-        btn.textContent="✅ Copie!";
-        setTimeout(function(){btn.textContent="📋 Copier";},1500);
+        btn.textContent=_copyLabel(true);
+        setTimeout(function(){btn.textContent=_copyLabel();},1500);
       }).catch(function(){});
     }
   };
@@ -6726,6 +6751,5 @@ window.addEventListener("load",init);
     </div>
   </div>
 </div>
-
 </body>
 </html>
