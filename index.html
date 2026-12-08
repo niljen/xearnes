@@ -424,7 +424,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
       </div>
     </div>
     <div class="input-bar">
-      <input type="file" id="fileInput" accept="image/*,.txt,.pdf" style="display:none" onchange="handleFileUpload(this)">
+      <input type="file" id="fileInput" accept="image/*,.txt,.md,.csv,.pdf,.docx" style="display:none" onchange="handleFileUpload(this)">
       <div id="filePreview" style="display:none;position:absolute;bottom:60px;left:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:.8rem;display:none;align-items:center;gap:8px;max-width:280px">
         <span id="filePreviewLabel" style="color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px"></span>
         <button onclick="clearFile()" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;padding:0;flex-shrink:0">✕</button>
@@ -2992,31 +2992,106 @@ function closeUpgradeModal(){var m=document.getElementById("upgradeModal");if(m)
 
 // ── FICHIERS & PHOTOS ──
 var _pendingFile=null;
+// ── DOCUMENTS : PDF, Word (.docx) et texte, lus dans le navigateur (le fichier n'est envoyé nulle part, seul son texte part avec la question) ──
+var _DOC_MAX=60000; // environ 20 à 25 pages
+var _docTxt={
+ fr:{sum:"📝 Résumer",ask:"Fais un résumé clair de ce document, avec les points principaux.",reading:"Lecture du document…",bad:"⚠️ Format non supporté. Envoie un PDF, un fichier Word (.docx), un fichier texte (.txt) ou une photo.",empty:"⚠️ Je n'ai trouvé aucun texte dans ce document. Si c'est un document scanné (des photos de pages), je ne peux pas encore le lire.",big:"⚠️ Ce fichier est trop gros (15 Mo maximum).",cut:"⚠️ début seulement",personal:"🔒 Ce document semble contenir des informations personnelles (par exemple « je m'appelle », « mon adresse » ou « mon école »). Pour ta sécurité, je ne l'envoie pas. Retire ces passages et réessaie.",warn:"Pas de documents avec des infos personnelles"},
+ sv:{sum:"📝 Sammanfatta",ask:"Sammanfatta det här dokumentet tydligt, med de viktigaste punkterna.",reading:"Läser dokumentet…",bad:"⚠️ Formatet stöds inte. Skicka en PDF, en Word-fil (.docx), en textfil (.txt) eller ett foto.",empty:"⚠️ Jag hittade ingen text i dokumentet. Är det inskannat (bilder av sidor) kan jag inte läsa det än.",big:"⚠️ Filen är för stor (högst 15 MB).",cut:"⚠️ bara början",personal:"🔒 Dokumentet verkar innehålla personuppgifter (till exempel ”jag heter”, ”min adress” eller ”min skola”). För din säkerhet skickar jag det inte. Ta bort de delarna och försök igen.",warn:"Inga dokument med personuppgifter"},
+ en:{sum:"📝 Summarise",ask:"Give a clear summary of this document, with the main points.",reading:"Reading the document…",bad:"⚠️ Format not supported. Send a PDF, a Word file (.docx), a text file (.txt) or a photo.",empty:"⚠️ I found no text in this document. If it is scanned (pictures of pages), I can't read it yet.",big:"⚠️ This file is too big (15 MB maximum).",cut:"⚠️ beginning only",personal:"🔒 This document seems to contain personal information (for example \"my name is\", \"my address\" or \"my school\"). For your safety I won't send it. Remove those parts and try again.",warn:"No documents with personal information"}};
+function _docT(){return _docTxt[currentLang]||_docTxt.en;}
+// Même détection que le serveur pour les phrases personnelles (les e-mails et téléphones sont masqués avant)
+var _DOC_PII=/(?<![\p{L}])(?:je m'appelle|je m appelle|my name is|i am called|jag heter|mitt namn är|mitt namn ar|mon nom est|j'habite|j habite|i live (?:in|at)|jag bor|mon adresse|my address|min adress|mon école|mon ecole|my school|min skola)(?![\p{L}])|(?<![\p{L}])(?:j'ai|j ai|i am|i'm|jag är|jag ar)\s+\d{1,2}\s*(?:ans|years|år|ar)(?![\p{L}])|\d+\s*(?:rue|avenue|boulevard|street|road|gatan|vägen|vagen)(?![\p{L}])/iu;
+function _docMask(t){
+  t=t.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,"[e-mail]");
+  return t.replace(/(?:\+|00)?\d[\d\s().-]{7,}\d/g,function(m){
+    if(/^[1-9]\d{0,2}(?:\s\d{3})+$/.test(m))return m.replace(/\s/g,"’"); // grands nombres : 10’000’000
+    if(m.replace(/\D/g,"").length>=9&&!/^(?:1[5-9]|20)\d\d\D+(?:1[5-9]|20)\d\d/.test(m))return "[numéro]";
+    return (m.match(/\d+/g)||[]).join(" – "); // dates et petites suites de chiffres : on garde les nombres
+  });
+}
+function _docZipEntry(buf,wanted){ // lit un fichier d'une archive zip (un .docx est un zip)
+  var v=new DataView(buf),u=new Uint8Array(buf),e=-1;
+  for(var i=u.length-22;i>=0&&i>u.length-66000;i--){if(v.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0)return Promise.reject(new Error("zip"));
+  var count=v.getUint16(e+10,true),p=v.getUint32(e+16,true);
+  for(var k=0;k<count;k++){
+    var method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+    var name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+    if(name===wanted){
+      var start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),data=u.subarray(start,start+size);
+      if(method===0)return Promise.resolve(new TextDecoder().decode(data));
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    p+=46+nl+xl+cl;
+  }
+  return Promise.reject(new Error("entry"));
+}
+function _docxText(buf){
+  return _docZipEntry(buf,"word/document.xml").then(function(xml){
+    var d=new DOMParser().parseFromString(xml,"application/xml"),out=[];
+    var ps=d.getElementsByTagNameNS("*","p");
+    for(var i=0;i<ps.length;i++){
+      var line="",els=ps[i].getElementsByTagNameNS("*","*");
+      for(var j=0;j<els.length;j++){var n=els[j].localName;if(n==="t")line+=els[j].textContent;else if(n==="tab")line+=" ";else if(n==="br")line+="\n";}
+      out.push(line);
+    }
+    return out.join("\n");
+  });
+}
+function _pdfText(buf){
+  var base="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/";
+  return import(base+"pdf.min.mjs").then(function(lib){
+    lib.GlobalWorkerOptions.workerSrc=base+"pdf.worker.min.mjs";
+    return lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+  }).then(function(pdf){
+    var out="",i=1;
+    function next(){
+      if(i>pdf.numPages||out.length>_DOC_MAX)return Promise.resolve(out+(i<=pdf.numPages?"\n…":""));
+      return pdf.getPage(i++).then(function(pg){return pg.getTextContent();}).then(function(tc){
+        out+=tc.items.map(function(it){return (it.str||"")+(it.hasEOL?"\n":"");}).join("")+"\n\n";return next();
+      });
+    }
+    return next();
+  });
+}
+function _docPreview(label,withButton){
+  var prev=document.getElementById("filePreview"),lbl=document.getElementById("filePreviewLabel");
+  if(prev){prev.style.display="flex";prev.style.flexWrap="wrap";prev.style.maxWidth="92%";}
+  if(lbl){lbl.textContent=label;lbl.style.maxWidth="260px";}
+  var b=document.getElementById("fileSumBtn");
+  if(!b&&prev){b=document.createElement("button");b.id="fileSumBtn";b.style.cssText="background:var(--accent);color:#000;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer";prev.appendChild(b);
+    var w=document.createElement("div");w.id="fileWarn";w.style.cssText="width:100%;font-size:.68rem;color:var(--text2)";prev.appendChild(w);}
+  if(b){b.textContent=_docT().sum;b.style.display=withButton?"":"none";b.onclick=function(){var i=document.getElementById("userInput");i.value=_docT().ask;sendMsg();};}
+  var wn=document.getElementById("fileWarn");if(wn){wn.textContent="🔒 "+_docT().warn;wn.style.display=withButton?"":"none";}
+}
+function _docReady(raw,name){
+  var text=_docMask(String(raw||"").replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim());
+  if(!text){clearFile();addMsg(_docT().empty,"bot");return;}
+  var cut=text.length>_DOC_MAX;if(cut)text=text.slice(0,_DOC_MAX);
+  if(_DOC_PII.test(text)||_DOC_PII.test(name)){clearFile();addMsg(_docT().personal,"bot");return;}
+  _pendingFile={type:"text",content:text,name:_docMask(name),cut:cut};
+  _docPreview("📄 "+name+(cut?" · "+_docT().cut:""),true);
+}
 function handleFileUpload(input){
   var file=input.files&&input.files[0];
   if(!file)return;
-  var isImage=/^image\//.test(file.type);
-  var isText=/text\/plain/.test(file.type);
-  if(!isImage&&!isText){
-    var lang=currentLang||"fr";
-    addMsg(lang==="fr"?"⚠️ Format non supporté. Envoie une photo (JPG, PNG) ou un fichier texte (.txt) !":"⚠️ Format not supported. Send a photo (JPG, PNG) or a text file (.txt)!","bot");
-    input.value="";return;
-  }
-  var reader=new FileReader();
-  reader.onload=function(e){
-    if(isImage){
-      _pendingFile={type:"image",mediaType:file.type,data:e.target.result.split(",")[1],name:file.name};
-    } else {
-      _pendingFile={type:"text",content:e.target.result,name:file.name};
-    }
-    var prev=document.getElementById("filePreview");
-    var lbl=document.getElementById("filePreviewLabel");
-    if(prev){prev.style.display="flex";}
-    if(lbl)lbl.textContent=(isImage?"🖼️ ":"📄 ")+file.name;
-  };
-  if(isImage)reader.readAsDataURL(file);
-  else reader.readAsText(file);
   input.value="";
+  var name=file.name||"document",isImage=/^image\//.test(file.type),isPdf=/\.pdf$/i.test(name)||file.type==="application/pdf",isDocx=/\.docx$/i.test(name),isText=/^text\//.test(file.type)||/\.(txt|md|csv)$/i.test(name);
+  if(!isImage&&!isPdf&&!isDocx&&!isText){addMsg(_docT().bad,"bot");return;}
+  if(file.size>15*1024*1024){addMsg(_docT().big,"bot");return;}
+  var reader=new FileReader();
+  if(isImage){
+    reader.onload=function(e){_pendingFile={type:"image",mediaType:file.type,data:e.target.result.split(",")[1],name:name};_docPreview("🖼️ "+name,false);};
+    reader.readAsDataURL(file);return;
+  }
+  _pendingFile=null;_docPreview(_docT().reading,false);
+  function fail(){clearFile();addMsg(_docT().empty,"bot");}
+  reader.onerror=fail;
+  reader.onload=function(e){
+    if(isText){_docReady(e.target.result,name);return;}
+    (isPdf?_pdfText(e.target.result):_docxText(e.target.result)).then(function(t){_docReady(t,name);}).catch(fail);
+  };
+  if(isText)reader.readAsText(file);else reader.readAsArrayBuffer(file);
 }
 function clearFile(){
   _pendingFile=null;
@@ -3392,7 +3467,7 @@ function callClaude(question,lang,cb,_attempt,onChunk,groundingFacts){
           {type:"text",text:textContent||(currentLang==="fr"?"Décris cette image en détail.":currentLang==="sv"?"Beskriv den här bilden i detalj.":"Describe this image in detail.")}
         ];
       } else {
-        lastMsg.content=textContent+"\n\n[Fichier : "+_pendingFile.name+"]\n"+_pendingFile.content.slice(0,8000);
+        lastMsg.content=textContent+"\n\n[Fichier : "+_pendingFile.name+"]\n"+_pendingFile.content.slice(0,_DOC_MAX)+(_pendingFile.cut?"\n\n[Document trop long : seul le début est inclus. Dis-le dans ta réponse.]":"");
       }
     }
     _pendingFile=null;
@@ -3526,6 +3601,7 @@ function getReply(input,lang,cb,onChunk){
   _getReplyBody(input,lang,n,cb,onChunk);
 }
 function _getReplyBody(input,lang,n,cb,onChunk){
+  if(_pendingFile){callClaude(input.trim(),lang,cb);return;} // un fichier joint va directement au modèle
   var cfg=langs[lang];
   // ✏️ CORRECTION EN ATTENTE
   if(awaitingCorrection)return cb(handleCorrectionAnswer(n,lang));
