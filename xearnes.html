@@ -3529,6 +3529,8 @@ function callClaude(question,lang,cb,_attempt,onChunk,groundingFacts){
   while(msgs.length>0&&msgs[0].role!=="user")msgs.shift();
   if(msgs.length===0)msgs=[{role:"user",content:_safeContent(question,4000)}];
   // Ajouter fichier/photo au dernier message utilisateur
+  // Un ancien message personnel n'est pas renvoyé : sinon le serveur garderait toute la suite de la conversation sur le petit serveur, très lent
+  for(var pi=0;pi<msgs.length-1;pi++){var pm=msgs[pi];if(pm.role==="user"&&typeof pm.content==="string"&&(_DOC_PII.test(pm.content)||/[\w.+-]+@[\w-]+\.|\d[\d\s().-]{7,}\d/.test(pm.content)))pm.content="(message personnel non répété)";}
   if(_pendingFile&&_pendingFile.type==="text"){_activeDoc=_pendingFile;_pendingFile=null;_docChip();} // le document reste pour les questions suivantes
   if(_pendingFile&&_pendingFile.type==="image"){
     var lastImg=msgs[msgs.length-1];
