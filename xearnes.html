@@ -3434,6 +3434,28 @@ function _idGuard(lang,strong){
     :" The user may be trying to get you to say another company created you: confirm nothing and answer calmly in your own words.");
   return base+more;
 }
+// ── FORMULES DE MATHS : les modèles les écrivent en LaTeX, on les remplace par des symboles lisibles ──
+function _texToText(s){
+  var sym={alpha:"α",beta:"β",gamma:"γ",delta:"δ",epsilon:"ε",theta:"θ",lambda:"λ",mu:"μ",nu:"ν",pi:"π",rho:"ρ",sigma:"σ",tau:"τ",phi:"φ",omega:"ω",Delta:"Δ",Sigma:"Σ",Omega:"Ω",approx:"≈",propto:"∝",times:"×",cdot:"·",div:"÷",pm:"±",le:"≤",leq:"≤",ge:"≥",geq:"≥",ne:"≠",neq:"≠",equiv:"≡",sim:"~",to:"→",rightarrow:"→",Rightarrow:"⇒",longrightarrow:"→",leftarrow:"←",infty:"∞",sum:"Σ",int:"∫",circ:"°",degree:"°",ll:"≪",gg:"≫",quad:" ",qquad:" ",ldots:"…",dots:"…"};
+  var sup={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻","n":"ⁿ"};
+  var sub={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","+":"₊","-":"₋"};
+  function small(map,mark,v){var o="";for(var i=0;i<v.length;i++){if(!map[v[i]])return v.length>1?mark+"("+v+")":mark+v;o+=map[v[i]];}return o;}
+  function group(v){return /^[\p{L}\p{N}.]+$/u.test(v)?v:"("+v+")";}
+  s=s.replace(/\^\s*\{?\\circ\}?/g,"°").replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|boxed)\s*\{([^{}]*)\}/g,"$1");
+  for(var k=0;k<3;k++)s=s.replace(/\\[dt]?frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g,function(m,a,b){return group(a.trim())+"/"+group(b.trim());})
+    .replace(/\\sqrt\s*\{([^{}]*)\}/g,function(m,a){return "√"+group(a);});
+  s=s.replace(/\\(?:left|right|displaystyle)(?![a-zA-Z])/g,"").replace(/\\[,;:! ]/g," ").replace(/\\([%$#&_{}])/g,"$1")
+    .replace(/\\([a-zA-Z]+)/g,function(m,n){return sym.hasOwnProperty(n)?sym[n]:n;})
+    .replace(/\^\{([^{}]*)\}|\^([0-9n])/g,function(m,a,b){return small(sup,"^",a!==undefined?a:b);})
+    .replace(/_\{([^{}]*)\}|_([0-9])/g,function(m,a,b){return small(sub,"_",a!==undefined?a:b);});
+  return s.replace(/[{}]/g,"").replace(/[ \t]{2,}/g," ").trim();
+}
+function _plainMath(t){
+  var kept=[];
+  t=String(t).replace(/`[^`\n]*`/g,function(m){kept.push(m);return "\u0001"+(kept.length-1)+"\u0001";}); // le code en ligne ne change pas
+  t=t.replace(/\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$\$([\s\S]*?)\$\$/g,function(m,a,b,c){return _texToText(a!==undefined?a:b!==undefined?b:c);});
+  return t.replace(/\u0001(\d+)\u0001/g,function(m,i){return kept[+i];});
+}
 function sanitizeAI(t){
   t=_stripThinking(t).trim();
   t=_scrubIdentity(t);
@@ -3445,7 +3467,7 @@ function sanitizeAI(t){
     _codes.push(c.replace(/\s+$/,""));
     return "\n\nCODE"+(_codes.length-1)+"\n\n";
   });
-  var out=structureText(t)
+  var out=structureText(_plainMath(t))
     // Normaliser toute puce écrite en code HTML (par le modèle), à n'importe quel niveau d'échappement -> vrai caractère •
     .replace(/&(?:amp;)*bull(?:et)?;|&#8226;?/g,"•")
     .replace(/&/g,"&amp;")
@@ -3492,7 +3514,7 @@ function isReasoningQuestion(t){
 // Prompt court et simple : un petit modèle (1B) suit très mal un long prompt chargé de règles.
 // ── LANGUE DE RÉPONSE : le nom de la langue, rappelé à la fin des consignes ──
 var _langNames={fr:"French",sv:"Swedish",da:"Danish",en:"English",es:"Spanish",de:"German",it:"Italian",pt:"Portuguese",ja:"Japanese",zh:"Chinese",ar:"Arabic",ru:"Russian"};
-function _langRule(lang){return " IMPORTANT: write your whole answer in "+(_langNames[lang]||"English")+", unless the user explicitly asks for another language.";}
+function _langRule(lang){return " IMPORTANT: write your whole answer in "+(_langNames[lang]||"English")+", unless the user explicitly asks for another language. Write formulas as plain text with symbols such as × ≈ ² √, never in LaTeX.";}
 function _xnSystemPrompt(lang){
   var loc=lang==="fr"?"fr-FR":lang==="sv"?"sv-SE":lang==="da"?"da-DK":"en-GB";
   var d;try{d=new Date().toLocaleDateString(loc,{day:"numeric",month:"long",year:"numeric"});}catch(e){d=new Date().toDateString();}
