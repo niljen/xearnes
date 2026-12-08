@@ -617,6 +617,8 @@ function _initialLang(){
   return "en";
 }
 var currentLang=_initialLang();
+// Réparation : le profil utilisait la même clé que l'icône du bouton étoile (xn_avatar)
+try{var _oa=localStorage.getItem("xn_avatar")||"";if(/^(letters:|emoji:|data:image\/)/.test(_oa)){if(!localStorage.getItem("xn_profile"))localStorage.setItem("xn_profile",_oa);localStorage.removeItem("xn_avatar");}}catch(e){}
 var allVoices=[],selectedVoiceIndex=0,fullHist=[],userName="";
 try{userName=localStorage.getItem("xn_name")||"";}catch(e){userName="";}
 // Préférence de voix par langue (ex: _voicePrefs["fr"]="Google français")
@@ -6280,13 +6282,13 @@ function logoutUser(){
   localStorage.removeItem("xn_user");
   renderUserBar();
 }
-// ── PROFIL : l'image ou l'emoji de la personne, gardé seulement sur cet appareil (clé xn_avatar, effacée par « Supprimer mes données ») ──
+// ── PROFIL : l'image ou l'emoji de la personne, gardé seulement sur cet appareil (clé xn_profile, effacée par « Supprimer mes données ») ──
 var _pfTxt={fr:{btn:"🖼️ Profil",title:"🖼️ Mon profil",pick:"📷 Choisir une image",emo:"Ou écris 1 ou 2 lettres et choisis une couleur :",ok:"OK",del:"Retirer",close:"Fermer",note:"Ton image reste seulement sur cet appareil : elle n'est envoyée nulle part.",bad:"Cette image n'a pas pu être ouverte."},
  sv:{btn:"🖼️ Profil",title:"🖼️ Min profil",pick:"📷 Välj en bild",emo:"Eller skriv 1 eller 2 bokstäver och välj en färg:",ok:"OK",del:"Ta bort",close:"Stäng",note:"Din bild stannar bara på den här enheten: den skickas ingenstans.",bad:"Bilden kunde inte öppnas."},
  en:{btn:"🖼️ Profile",title:"🖼️ My profile",pick:"📷 Choose an image",emo:"Or type 1 or 2 letters and pick a colour:",ok:"OK",del:"Remove",close:"Close",note:"Your image stays on this device only: it is not sent anywhere.",bad:"This image could not be opened."}};
 function _pfT(){return _pfTxt[currentLang]||_pfTxt.en;}
-function _pfGet(){try{return localStorage.getItem("xn_avatar")||"";}catch(e){return "";}}
-function _pfSet(v){try{if(v)localStorage.setItem("xn_avatar",v);else localStorage.removeItem("xn_avatar");}catch(e){alert("Image trop grande.");}renderUserBar();_pfRender();}
+function _pfGet(){try{return localStorage.getItem("xn_profile")||"";}catch(e){return "";}}
+function _pfSet(v){try{if(v)localStorage.setItem("xn_profile",v);else localStorage.removeItem("xn_profile");}catch(e){alert("Image trop grande.");}renderUserBar();_pfRender();}
 // Le rond de l'avatar : l'image, l'emoji, ou la lettre de secours
 function _avHtml(letter){
   var a=_pfGet();
