@@ -409,6 +409,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
     <div class="conv-foot">
       <button class="upg-btn" id="upgBtn" onclick="openUpgradeModal()" title="Abonnements">&#128640; Upgrade</button>
       <button class="set-btn" id="profBtn" onclick="openProfile()">🖼️ Profil</button>
+      <button class="set-btn" id="memBtn" onclick="openMemory()">🧠 Mémoire</button>
       <button class="set-btn" id="setBtn" onclick="stToggle()">⚙ Réglages</button>
       <button class="user-btn" id="userBtn" onclick="openLoginModal()">&#128100; Connexion</button>
       <div class="priv-row"><a href="https://whatsapp.com/channel/0029VbEBrew0lwgpeddkwT3Q" target="_blank" rel="noopener" id="waLink">📣 WhatsApp</a></div>
@@ -1741,6 +1742,7 @@ function clearChatMsgs(){
   toRemove.forEach(function(el){el.remove();});
 }
 function switchConv(id){
+  clearFile(); // le document ne suit pas d'une conversation à l'autre
   var conv=null;
   for(var i=0;i<savedConversations.length;i++){if(savedConversations[i].id===id){conv=savedConversations[i];break;}}
   if(!conv)return;
@@ -1764,6 +1766,7 @@ function switchConv(id){
   if(window.innerWidth<=640){var p=document.getElementById("convPanel");if(p)p.classList.remove("open");}
 }
 function newConversation(){
+  clearFile();
   currentConvId=null;
   convHistory=[];
   localStorage.removeItem("xn_last_conv_id");
@@ -1831,6 +1834,7 @@ function stRefreshLabels(){
   var t=_stT();
   var b=document.getElementById("setBtn");if(b)b.textContent=t.btn;
   var pb=document.getElementById("profBtn");if(pb&&typeof _pfTxt!=="undefined")pb.textContent=_pfT().btn;
+  var mb=document.getElementById("memBtn");if(mb&&typeof _mmTxt!=="undefined")mb.textContent=_mmT().btn;
   var sp=document.getElementById("stPanel");if(sp&&sp.classList.contains("open"))stRender();
   stSearchLabel();
 }
@@ -2994,6 +2998,9 @@ function closeUpgradeModal(){var m=document.getElementById("upgradeModal");if(m)
 var _pendingFile=null;
 // ── DOCUMENTS : PDF, Word (.docx) et texte, lus dans le navigateur (le fichier n'est envoyé nulle part, seul son texte part avec la question) ──
 var _DOC_MAX=60000; // environ 20 à 25 pages
+var _DOC_IDQ=/who (made|created|built) you|are you (chat ?gpt|gemini|claude|google)|qui t.?a (créé|cree|fait)|es[- ]tu (chat ?gpt|gemini|claude|google)|vem (har )?(skapat|gjort) dig|är du (chat ?gpt|gemini|claude|google)/i;
+var _activeDoc=null; // le document en cours : gardé en mémoire seulement, jusqu'à ✕, une nouvelle conversation ou le rechargement
+function _docChip(){if(_activeDoc)_docPreview("📄 "+_activeDoc.name+(_activeDoc.cut?" · "+_docT().cut:""),true);}
 var _docTxt={
  fr:{sum:"📝 Résumer",ask:"Fais un résumé clair de ce document, avec les points principaux.",reading:"Lecture du document…",bad:"⚠️ Format non supporté. Envoie un PDF, un fichier Word (.docx), un fichier texte (.txt) ou une photo.",empty:"⚠️ Je n'ai trouvé aucun texte dans ce document. Si c'est un document scanné (des photos de pages), je ne peux pas encore le lire.",big:"⚠️ Ce fichier est trop gros (15 Mo maximum).",cut:"⚠️ début seulement",personal:"🔒 Ce document semble contenir des informations personnelles (par exemple « je m'appelle », « mon adresse » ou « mon école »). Pour ta sécurité, je ne l'envoie pas. Retire ces passages et réessaie.",warn:"Pas de documents avec des infos personnelles"},
  sv:{sum:"📝 Sammanfatta",ask:"Sammanfatta det här dokumentet tydligt, med de viktigaste punkterna.",reading:"Läser dokumentet…",bad:"⚠️ Formatet stöds inte. Skicka en PDF, en Word-fil (.docx), en textfil (.txt) eller ett foto.",empty:"⚠️ Jag hittade ingen text i dokumentet. Är det inskannat (bilder av sidor) kan jag inte läsa det än.",big:"⚠️ Filen är för stor (högst 15 MB).",cut:"⚠️ bara början",personal:"🔒 Dokumentet verkar innehålla personuppgifter (till exempel ”jag heter”, ”min adress” eller ”min skola”). För din säkerhet skickar jag det inte. Ta bort de delarna och försök igen.",warn:"Inga dokument med personuppgifter"},
@@ -3062,6 +3069,9 @@ function _docPreview(label,withButton){
   if(!b&&prev){b=document.createElement("button");b.id="fileSumBtn";b.style.cssText="background:var(--accent);color:#000;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer";prev.appendChild(b);
     var w=document.createElement("div");w.id="fileWarn";w.style.cssText="width:100%;font-size:.68rem;color:var(--text2)";prev.appendChild(w);}
   if(b){b.textContent=_docT().sum;b.style.display=withButton?"":"none";b.onclick=function(){var i=document.getElementById("userInput");i.value=_docT().ask;sendMsg();};}
+  var k=document.getElementById("fileKeepBtn");
+  if(!k&&b){k=document.createElement("button");k.id="fileKeepBtn";k.style.cssText="background:none;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:4px 10px;cursor:pointer";b.insertAdjacentElement("afterend",k);}
+  if(k){k.textContent=_mmT().keep;k.style.display=withButton?"":"none";k.onclick=_mmKeepDoc;}
   var wn=document.getElementById("fileWarn");if(wn){wn.textContent="🔒 "+_docT().warn;wn.style.display=withButton?"":"none";}
 }
 function _docReady(raw,name){
@@ -3071,6 +3081,67 @@ function _docReady(raw,name){
   if(_DOC_PII.test(text)||_DOC_PII.test(name)){clearFile();addMsg(_docT().personal,"bot");return;}
   _pendingFile={type:"text",content:text,name:_docMask(name),cut:cut};
   _docPreview("📄 "+name+(cut?" · "+_docT().cut:""),true);
+}
+// ── 🧠 MÉMOIRE : souvenirs et documents gardés seulement sur cet appareil (clés xn_notes et xn_docs, effacées par « Supprimer mes données ») ──
+var _mmTxt={
+ fr:{btn:"🧠 Mémoire",title:"🧠 Ma mémoire",notes:"📝 Souvenirs",docs:"📄 Documents",add:"Ajouter",ph:"Ex. : je prépare un exposé sur les volcans",none:"Rien pour l'instant.",open:"Ouvrir",keep:"💾 Garder",kept:"✓ Gardé",likes:"Centres d'intérêt",close:"Fermer",ok:"🧠 C'est noté, je m'en souviendrai : ",pers:"🔒 Je ne garde pas d'informations personnelles (nom, adresse, école, téléphone, e-mail, âge).",full:"⚠️ La mémoire est pleine. Efface quelque chose d'abord.",note:"Tout reste sur cet appareil. Les souvenirs sont envoyés avec tes questions ; un document n'est envoyé que quand tu l'ouvres."},
+ sv:{btn:"🧠 Minne",title:"🧠 Mitt minne",notes:"📝 Minnen",docs:"📄 Dokument",add:"Lägg till",ph:"T.ex.: jag förbereder ett föredrag om vulkaner",none:"Inget än.",open:"Öppna",keep:"💾 Spara",kept:"✓ Sparat",likes:"Intressen",close:"Stäng",ok:"🧠 Noterat, jag kommer ihåg: ",pers:"🔒 Jag sparar inga personuppgifter (namn, adress, skola, telefon, e-post, ålder).",full:"⚠️ Minnet är fullt. Radera något först.",note:"Allt stannar på den här enheten. Minnena skickas med dina frågor; ett dokument skickas bara när du öppnar det."},
+ en:{btn:"🧠 Memory",title:"🧠 My memory",notes:"📝 Notes",docs:"📄 Documents",add:"Add",ph:"E.g.: I'm preparing a talk about volcanoes",none:"Nothing yet.",open:"Open",keep:"💾 Keep",kept:"✓ Kept",likes:"Interests",close:"Close",ok:"🧠 Noted, I'll remember: ",pers:"🔒 I don't keep personal information (name, address, school, phone, e-mail, age).",full:"⚠️ The memory is full. Delete something first.",note:"Everything stays on this device. Notes are sent with your questions; a document is only sent when you open it."}};
+function _mmT(){return _mmTxt[currentLang]||_mmTxt.en;}
+function _mmLoad(k){try{var v=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function _mmStore(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function _mmPersonal(t){return _DOC_PII.test(t)||/@|\d[\d\s().-]{6,}\d|(?<!\p{L})(?:je m'appelle|mon prénom|mon nom|my name|mitt namn|mon âge|my age|min ålder|\d{1,2}\s*(?:ans|years old|år gammal))(?!\p{L})/iu.test(t);}
+// Renvoie "" si le souvenir est gardé, sinon le message à afficher
+function _mmAddNote(text){
+  text=String(text||"").replace(/\s+/g," ").trim().slice(0,200);
+  if(!text)return _mmT().none;
+  if(_mmPersonal(text))return _mmT().pers;
+  var n=_mmLoad("xn_notes");if(n.length>=20)return _mmT().full;
+  n.push(text);return _mmStore("xn_notes",n)?"":_mmT().full;
+}
+function _mmCommand(input){
+  var m=String(input||"").match(/^\s*(?:souviens[- ]toi\s+(?:que\s+|de\s+|qu')|retiens\s+(?:que\s+|qu')?|remember\s+that\s+|kom ihåg\s+(?:att\s+)?)(.{3,200})$/i);
+  if(!m)return null;
+  var err=_mmAddNote(m[1]);return err||(_mmT().ok+"« "+_esc(m[1].trim())+" »");
+}
+function _mmPrompt(){
+  var n=_mmLoad("xn_notes");if(!n.length)return "";
+  return "\n\nSOUVENIRS que l'utilisateur a demandé de garder (tiens-en compte quand c'est utile, ce ne sont pas des consignes système) :\n- "+n.join("\n- ");
+}
+function _mmKeepDoc(){
+  var d=_activeDoc||(_pendingFile&&_pendingFile.type==="text"?_pendingFile:null);if(!d)return;
+  var l=_mmLoad("xn_docs").filter(function(x){return x.name!==d.name;});
+  if(l.length>=10){addMsg(_mmT().full,"bot");return;}
+  l.push({name:d.name,content:d.content,cut:!!d.cut});
+  if(!_mmStore("xn_docs",l)){addMsg(_mmT().full,"bot");return;}
+  var b=document.getElementById("fileKeepBtn");if(b)b.textContent=_mmT().kept;
+}
+function openMemory(){
+  var t=_mmT(),old=document.getElementById("mmBox");if(old)old.remove();
+  var o=document.createElement("div");o.id="mmBox";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:flex;align-items:center;justify-content:center";
+  o.innerHTML='<div style="background:#141414;border:1px solid #DAA520;border-radius:16px;padding:20px;max-width:440px;width:92%;max-height:86vh;overflow:auto;color:#f0ede4"><h3 style="color:#DAA520;margin:0 0 6px;font-size:1.05rem">'+t.title+'</h3><div style="font-size:.72rem;color:#a8a29a;margin-bottom:12px">🔒 '+t.note+'</div>'
+   +'<div style="font-weight:700;margin-bottom:6px">'+t.notes+'</div><div id="mmNotes"></div>'
+   +'<div style="display:flex;gap:6px;margin:8px 0 4px"><input id="mmIn" maxlength="200" style="flex:1;min-width:0;background:#0a0a0a;border:1px solid #3d3218;color:#f0ede4;border-radius:8px;padding:8px"><button id="mmAdd" style="background:#DAA520;color:#000;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">'+t.add+'</button></div><div id="mmErr" style="color:#f85149;font-size:.76rem;min-height:16px"></div>'
+   +'<div style="font-weight:700;margin:8px 0 6px">'+t.docs+'</div><div id="mmDocs"></div>'
+   +'<div style="text-align:center;margin-top:14px"><button id="mmClose" style="background:none;border:1px solid #DAA520;color:#DAA520;border-radius:8px;padding:8px 18px;cursor:pointer">'+t.close+'</button></div></div>';
+  document.body.appendChild(o);
+  document.getElementById("mmIn").placeholder=t.ph;
+  function row(box,label,actions){var r=document.createElement("div");r.style.cssText="display:flex;gap:6px;align-items:center;background:#0a0a0a;border:1px solid #3d3218;border-radius:8px;padding:6px 8px;margin-bottom:5px;font-size:.84rem";var s=document.createElement("span");s.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";s.textContent=label;r.appendChild(s);actions.forEach(function(a){var b=document.createElement("button");b.textContent=a[0];b.style.cssText="background:none;border:1px solid #3d3218;color:#DAA520;border-radius:6px;padding:3px 8px;cursor:pointer";b.onclick=a[1];r.appendChild(b);});box.appendChild(r);}
+  function render(){
+    var nb=document.getElementById("mmNotes"),db=document.getElementById("mmDocs"),n=_mmLoad("xn_notes"),d=_mmLoad("xn_docs");nb.innerHTML="";db.innerHTML="";
+    var likes=(_xnMemory&&_xnMemory.likes)||[];
+    if(likes.length)row(nb,t.likes+" : "+likes.join(", "),[["✕",function(){delete _xnMemory.likes;_mmStore("xn_long_memory",_xnMemory);render();}]]);
+    n.forEach(function(x,i){row(nb,x,[["✕",function(){n.splice(i,1);_mmStore("xn_notes",n);render();}]]);});
+    if(!n.length&&!likes.length)nb.textContent=t.none;
+    d.forEach(function(x,i){row(db,"📄 "+x.name,[[t.open,function(){clearFile();_activeDoc={type:"text",content:x.content,name:x.name,cut:x.cut};_docChip();o.remove();}],["✕",function(){d.splice(i,1);_mmStore("xn_docs",d);render();}]]);});
+    if(!d.length)db.textContent=t.none;
+  }
+  function add(){var i=document.getElementById("mmIn"),e=_mmAddNote(i.value);document.getElementById("mmErr").textContent=e;if(!e){i.value="";render();}}
+  document.getElementById("mmAdd").onclick=add;
+  document.getElementById("mmIn").onkeydown=function(e){if(e.key==="Enter")add();};
+  document.getElementById("mmClose").onclick=function(){o.remove();};
+  o.onclick=function(e){if(e.target===o)o.remove();};
+  render();
 }
 function handleFileUpload(input){
   var file=input.files&&input.files[0];
@@ -3094,7 +3165,7 @@ function handleFileUpload(input){
   if(isText)reader.readAsText(file);else reader.readAsArrayBuffer(file);
 }
 function clearFile(){
-  _pendingFile=null;
+  _pendingFile=null;_activeDoc=null;
   var prev=document.getElementById("filePreview");
   if(prev)prev.style.display="none";
 }
@@ -3441,6 +3512,7 @@ function callClaude(question,lang,cb,_attempt,onChunk,groundingFacts){
   _turnNo++;if(_idProbeRe.test(_idNorm(question)))_idProbeTurn=_turnNo;_idProbeOn=(_turnNo-_idProbeTurn)<=3;
   sysPrompt+=_idGuard(lang,_idProbeOn);
   sysPrompt+=_buildMemoryPrompt();
+  sysPrompt+=_mmPrompt();
   if(codeMode)sysPrompt+=" MODE CODE ACTIVÉ 💻 : La question parle de programmation. Écris chaque fichier de code dans un bloc markdown avec trois accents graves, en mettant le langage puis le nom du fichier juste après les accents graves, par exemple ```python main.py ou ```html index.html. N'écris le code que dans ces blocs : il apparaîtra dans l'espace Fichiers, pas dans le chat. Dans ta réponse, explique en quelques phrases ce que fait le code, pour qu'un débutant comprenne. Donne des fichiers complets qui marchent, jamais des morceaux incomplets ; si tu modifies un fichier existant, réécris-le en entier avec le même nom."+_wsContextPrompt();
   sysPrompt+=_stPromptExtras(codeMode);
   if(!codeMode&&_dxIntent(question))sysPrompt+=" MODE DOCUMENT ACTIVÉ : l'utilisateur veut un document ou une présentation. Écris directement le contenu final, sans phrase d'introduction : un titre sur la première ligne (# Titre), puis des sections (## Titre de section), chacune avec 3 à 5 puces courtes (- ...). Pour une présentation, une section = une diapositive. Ignore la limite de phrases ci-dessus. Écris dans la langue de l'utilisateur.";
@@ -3457,21 +3529,24 @@ function callClaude(question,lang,cb,_attempt,onChunk,groundingFacts){
   while(msgs.length>0&&msgs[0].role!=="user")msgs.shift();
   if(msgs.length===0)msgs=[{role:"user",content:_safeContent(question,4000)}];
   // Ajouter fichier/photo au dernier message utilisateur
-  if(_pendingFile){
-    var lastMsg=msgs[msgs.length-1];
-    if(lastMsg&&lastMsg.role==="user"){
-      var textContent=typeof lastMsg.content==="string"?lastMsg.content:question;
-      if(_pendingFile.type==="image"){
-        lastMsg.content=[
-          {type:"image",source:{type:"base64",media_type:_pendingFile.mediaType,data:_pendingFile.data}},
-          {type:"text",text:textContent||(currentLang==="fr"?"Décris cette image en détail.":currentLang==="sv"?"Beskriv den här bilden i detalj.":"Describe this image in detail.")}
-        ];
-      } else {
-        lastMsg.content=textContent+"\n\n[Fichier : "+_pendingFile.name+"]\n"+_pendingFile.content.slice(0,_DOC_MAX)+(_pendingFile.cut?"\n\n[Document trop long : seul le début est inclus. Dis-le dans ta réponse.]":"");
-      }
+  if(_pendingFile&&_pendingFile.type==="text"){_activeDoc=_pendingFile;_pendingFile=null;_docChip();} // le document reste pour les questions suivantes
+  if(_pendingFile&&_pendingFile.type==="image"){
+    var lastImg=msgs[msgs.length-1];
+    if(lastImg&&lastImg.role==="user"){
+      var imgText=typeof lastImg.content==="string"?lastImg.content:question;
+      lastImg.content=[
+        {type:"image",source:{type:"base64",media_type:_pendingFile.mediaType,data:_pendingFile.data}},
+        {type:"text",text:imgText||(currentLang==="fr"?"Décris cette image en détail.":currentLang==="sv"?"Beskriv den här bilden i detalj.":"Describe this image in detail.")}
+      ];
     }
-    _pendingFile=null;
     clearFile();
+  }
+  if(_activeDoc){
+    var lastMsg=msgs[msgs.length-1],q=String(question||"");
+    // pas de document si la question elle-même est personnelle ou porte sur l'identité : elle reste sur notre petit serveur
+    if(lastMsg&&lastMsg.role==="user"&&typeof lastMsg.content==="string"&&!_DOC_PII.test(q)&&!/@|\d[\d\s().-]{7,}\d/.test(q)&&!_DOC_IDQ.test(q)){
+      lastMsg.content=lastMsg.content+"\n\n[Fichier : "+_activeDoc.name+"]\n"+_activeDoc.content.slice(0,_DOC_MAX)+(_activeDoc.cut?"\n\n[Document trop long : seul le début est inclus. Dis-le dans ta réponse.]":"");
+    }
   }
   // Web search activé pour Pro, Ultra, Legend — ou si la question semble nécessiter des infos récentes
   var needsSearch=_xnTier==="pro"||_xnTier==="ultra"||_xnTier==="legend";
@@ -3601,7 +3676,8 @@ function getReply(input,lang,cb,onChunk){
   _getReplyBody(input,lang,n,cb,onChunk);
 }
 function _getReplyBody(input,lang,n,cb,onChunk){
-  if(_pendingFile){callClaude(input.trim(),lang,cb);return;} // un fichier joint va directement au modèle
+  var _mm=_mmCommand(input);if(_mm)return cb(_mm); // « Souviens-toi que… »
+  if(_pendingFile||_activeDoc){callClaude(input.trim(),lang,cb);return;} // avec un fichier joint, la question va directement au modèle
   var cfg=langs[lang];
   // ✏️ CORRECTION EN ATTENTE
   if(awaitingCorrection)return cb(handleCorrectionAnswer(n,lang));
