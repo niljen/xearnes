@@ -309,6 +309,12 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .ws-chip{display:inline-flex;align-items:center;gap:6px;margin:6px 0;padding:7px 12px;border:1px solid var(--accent);border-radius:10px;background:rgba(218,165,32,.1);color:var(--accent);font-size:.82rem;cursor:pointer}
 .ws-chip:hover{background:rgba(218,165,32,.22)}
 .ws-chip span{color:var(--text2)}
+.ws-chip .ws-run{background:var(--accent);color:#14100a;border:none;border-radius:7px;padding:4px 10px;font-size:.76rem;font-weight:800;cursor:pointer}
+#wsFull{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;display:none;flex-direction:column;background:#fff}
+#wsFull.open{display:flex}
+#wsFullBar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--border);color:var(--text2);font-size:.82rem;flex-shrink:0}
+#wsFullBar button{background:var(--accent);color:#14100a;border:none;border-radius:8px;padding:7px 14px;font-weight:800;cursor:pointer}
+#wsFullFrame{flex:1;width:100%;border:none;background:#fff}
 @media(max-width:640px){.ws-panel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:120;width:100%}}
 .set-btn{width:100%;background:none;border:1px solid var(--border);border-radius:10px;padding:8px 10px;color:var(--text2);font-size:.8rem;font-weight:700;cursor:pointer;text-align:left}
 .set-btn:hover{color:var(--accent);border-color:var(--accent)}
@@ -443,6 +449,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
     <div class="ws-head"><span id="stTitle">⚙ Réglages</span><span><button onclick="stClose()">✕</button></span></div>
     <div class="st-body" id="stBody"></div>
   </div>
+  <div id="wsFull"><div id="wsFullBar"><button id="wsFullBack" onclick="wsFullClose()">✕ Retour</button><span id="wsFullName"></span></div><iframe id="wsFullFrame" sandbox="allow-scripts allow-forms" title="Aperçu"></iframe></div>
   <div class="ws-panel" id="wsPanel">
     <div class="ws-head"><span id="wsTitle">📁 Fichiers</span><span><button id="wsNewBtn" onclick="wsNew()">＋</button><button onclick="wsClose()">✕</button></span></div>
     <div class="ws-tabs" id="wsTabs"></div>
@@ -2281,7 +2288,7 @@ function _wsStore(info,code){
   var p=document.getElementById("wsPanel");if(p&&!p.classList.contains("open"))p.classList.add("open");
   return {name:name,created:created};
 }
-function _wsChip(r){var t=_wsT();return "<div class='ws-chip' onclick=\"wsOpen('"+r.name+"')\">📄 <b>"+r.name+"</b> <span>· "+(r.created?t.created:t.updated)+"</span> <i>▸</i></div>";}
+function _wsChip(r){var t=_wsT();return "<div class='ws-chip' onclick=\"wsOpen('"+r.name+"')\">📄 <b>"+r.name+"</b> <span>· "+(r.created?t.created:t.updated)+"</span> "+(/\.html?$/i.test(r.name)?"<button class='ws-run' onclick=\"event.stopPropagation();wsFull('"+r.name+"')\">"+t.prev+"</button>":"<i>▸</i>")+"</div>";}
 // Les blocs ``` de plus d'une ligne deviennent des fichiers ; dans le chat il ne reste qu'une pastille.
 function _wsExtract(t,chips){
   t=String(t).replace(/```([^\n`]*)\n([\s\S]*?)```/g,function(m,info,code){
@@ -2360,7 +2367,18 @@ function wsNew(){
   if(!_wsFind(n)){_wsFiles.push({name:n,content:"",updated:Date.now()});_wsPersist();}
   _wsCurrent=n;_wsPreviewing=false;wsRender();wsUpdateBtn();document.getElementById("wsEditor").focus();
 }
-function wsPreview(){_wsPreviewing=!_wsPreviewing;wsRender();}
+function wsPreview(){wsFull(_wsCurrent);}
+// La page s'affiche en grand, comme un vrai site, dans le même cadre isolé qu'avant.
+function wsFull(name){
+  var f=_wsFind(name);if(!f||!/\.html?$/i.test(f.name))return;
+  var back={fr:"✕ Retour",sv:"✕ Tillbaka"}[currentLang]||"✕ Back";
+  document.getElementById("wsFullBack").textContent=back;
+  document.getElementById("wsFullName").textContent=f.name;
+  document.getElementById("wsFullFrame").srcdoc=_wsBuildPreview(f);
+  document.getElementById("wsFull").classList.add("open");
+}
+function wsFullClose(){document.getElementById("wsFull").classList.remove("open");document.getElementById("wsFullFrame").srcdoc="";}
+document.addEventListener("keydown",function(e){if(e.key==="Escape")wsFullClose();});
 // Aperçu d'une page web : on glisse les fichiers CSS et JavaScript du projet dans la page, dans un cadre isolé (sans accès au site).
 function _wsBuildPreview(f){
   var h=f.content;
