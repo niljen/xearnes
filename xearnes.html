@@ -2762,6 +2762,8 @@ function _callWebLLM(sysPrompt,msgs,cb){
 // ── MISTRAL API (RunPod fallback) ─────────────────────────────────────────────
 var MISTRAL_API_KEY="worker";
 var MISTRAL_URL="https://xearnes-mistral.niljen.workers.dev";
+// Compteur de visites anonyme : un envoi par chargement, sans cookie ni identifiant ; ignoré si le navigateur demande « ne pas suivre » et en local.
+try{if(navigator.doNotTrack!=="1"&&!navigator.globalPrivacyControl&&!/^(localhost|127\.)/.test(location.hostname))fetch(MISTRAL_URL+"/visit",{method:"POST",keepalive:true}).catch(function(){});}catch(e){}
 
 function _callRunPod(sysPrompt,msgs,cb,_attempt){
   _attempt=_attempt||1;

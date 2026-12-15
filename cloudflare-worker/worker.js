@@ -10,6 +10,7 @@ const OLLAMA_FALLBACK_MODEL = "gemma3:1b"; // secours si le premier ne répond p
 const OLLAMA_NONSTREAM_TIMEOUT_MS = 120000; // sans streaming, la réponse n'arrive qu'une fois terminée : on attend plus longtemps
 const OLLAMA_HEADERS_TIMEOUT_MS = 45000; // si pas de début de réponse après 45 s, on bascule sur le secours
 
+import { isBigCity } from "./cities.js";
 import { handleAuthRequest, handleAuthVerify, handleAuthMe, tierFromRequest } from "./auth.js";
 import { handleStripeWebhook } from "./stripe.js";
 import { handleWorkspace } from "./workspace.js";
@@ -102,13 +103,82 @@ function reply(text, wantsStream, corsHeaders, source, extra) {
 }
 
 // Compteurs de statistiques (sans contenu des messages) : combien de réponses du GPU, d'échecs, de questions difficiles restées sur Oracle.
-function bump(env, ctx, name) {
+function bump(env, ctx, name, ttl) {
   if (!env || !env.WAKE_KV) return;
   const key = "stats:" + new Date().toISOString().slice(0, 10) + ":" + name;
+  bumpKey(env, ctx, key, ttl || 60 * 86400);
+}
+function bumpKey(env, ctx, key, ttl) {
+  if (!env || !env.WAKE_KV) return;
   const p = env.WAKE_KV.get(key)
-    .then((v) => env.WAKE_KV.put(key, String((Number(v) || 0) + 1), { expirationTtl: 60 * 86400 }))
+    .then((v) => env.WAKE_KV.put(key, String((Number(v) || 0) + 1), { expirationTtl: ttl }))
     .catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+}
+// Un message envoyé : on compte seulement le total, le pays (code à 2 lettres donné par Cloudflare) et la tranche de 5 minutes.
+// Jamais le texte, l'adresse IP ni un identifiant.
+// Utilisateurs différents par jour : une empreinte (IP + navigateur + sel qui change chaque jour) sert seulement à savoir si on a déjà
+// compté cette personne aujourd'hui. L'empreinte et le sel sont effacés après 36 heures ; on ne garde que le nombre.
+async function seenToday(request, env, day, kind) {
+  // Vrai si cette personne n'a pas encore été comptée aujourd'hui pour ce type (empreinte temporaire effacée après 36 h).
+  try {
+    if (!env || !env.WAKE_KV) return false;
+    const saltKey = "stats:salt:" + day;
+    let salt = await env.WAKE_KV.get(saltKey);
+    if (!salt) {
+      salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((x) => x.toString(16).padStart(2, "0")).join("");
+      await env.WAKE_KV.put(saltKey, salt, { expirationTtl: 36 * 3600 });
+    }
+    const raw = salt + "|" + (request.headers.get("CF-Connecting-IP") || "") + "|" + (request.headers.get("User-Agent") || "");
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))).slice(0, 10).map((x) => x.toString(16).padStart(2, "0")).join("");
+    const key = "stats:" + kind + ":" + day + ":" + h;
+    if (await env.WAKE_KV.get(key)) return false;
+    await env.WAKE_KV.put(key, "1", { expirationTtl: 36 * 3600 });
+    return true;
+  } catch (e) { return false; }
+}
+async function addOne(env, key, keep) {
+  try { await env.WAKE_KV.put(key, String((Number(await env.WAKE_KV.get(key)) || 0) + 1), { expirationTtl: keep }); } catch (e) {}
+}
+function swedenTime() {
+  const parts = {};
+  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date())) parts[x.type] = x.value;
+  return { day: parts.year + "-" + parts.month + "-" + parts.day, hour: parts.hour };
+}
+function cityOf(request, c) {
+  const city = String((request.cf && request.cf.city) || "").replace(/[^\p{L} '-]/gu, "").trim().slice(0, 40);
+  return city && isBigCity(c, city) ? city : "";
+}
+// Une visite de la page (sans message) : total, heure, et, une fois par personne et par jour, le pays et la ville (10 000 habitants ou plus).
+async function countVisit(request, env) {
+  const KEEP = 400 * 86400, { day, hour } = swedenTime();
+  const c = String((request.cf && request.cf.country) || "XX").replace(/[^A-Z]/g, "").slice(0, 2) || "XX";
+  await addOne(env, "stats:d:" + day + ":visits", KEEP);
+  await addOne(env, "stats:vh:" + day + ":" + hour, KEEP);
+  if (await seenToday(request, env, day, "vu")) {
+    await addOne(env, "stats:d:" + day + ":visitors", KEEP);
+    await addOne(env, "stats:d:" + day + ":vco:" + c, KEEP);
+    const city = cityOf(request, c);
+    if (city) await addOne(env, "stats:vcity:" + day + ":" + c + ":" + city, KEEP);
+  }
+}
+function countMessage(request, env, ctx) {
+  const c = String((request.cf && request.cf.country) || "XX").replace(/[^A-Z]/g, "").slice(0, 2) || "XX";
+  const KEEP = 400 * 86400; // 13 mois
+  bump(env, ctx, "messages");
+  bump(env, ctx, "messages_" + c);
+  bumpKey(env, ctx, "stats:recent:" + Math.floor(Date.now() / 300000), 3600);
+  // Date et heure en heure de Suède : total du jour, par pays, par heure
+  const parts = {};
+  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date())) parts[x.type] = x.value;
+  const day = parts.year + "-" + parts.month + "-" + parts.day;
+  bumpKey(env, ctx, "stats:d:" + day + ":total", KEEP);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(seenToday(request, env, day, "u").then((isNew) => { if (isNew) return addOne(env, "stats:d:" + day + ":users", KEEP); }));
+  bumpKey(env, ctx, "stats:d:" + day + ":co:" + c, KEEP);
+  bumpKey(env, ctx, "stats:h:" + day + ":" + parts.hour, KEEP);
+  // Ville (approximative, donnée par Cloudflare) : un compteur par jour, sans heure, et seulement pour les villes de 10 000 habitants ou plus.
+  const city = String((request.cf && request.cf.city) || "").replace(/[^\p{L} '-]/gu, "").trim().slice(0, 40);
+  if (city && isBigCity(c, city)) bumpKey(env, ctx, "stats:city:" + day + ":" + c + ":" + city, KEEP);
 }
 
 export default {
@@ -151,6 +221,10 @@ export default {
       return new Response("Not found", { status: 404, headers: corsHeaders });
     }
 
+    if (path === "/visit" && request.method === "POST") {
+      if (ctx && ctx.waitUntil) ctx.waitUntil(countVisit(request, env));
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: corsHeaders });
     }
@@ -164,6 +238,7 @@ export default {
 
     const wantsStream = body.stream === true;
     const messages = body.messages || [];
+    countMessage(request, env, ctx);
 
     // Niveau de l'abonné : un jeton signé (obtenu avec le code reçu par email) donne le niveau lu côté serveur ; sinon gratuit.
     const { tier, email } = await tierFromRequest(request, env);
