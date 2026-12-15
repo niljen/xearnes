@@ -150,7 +150,22 @@ function cityOf(request, c) {
   return city && isBigCity(c, city) ? city : "";
 }
 // Une visite de la page (sans message) : total, heure, et, une fois par personne et par jour, le pays et la ville (10 000 habitants ou plus).
-async function countVisit(request, env) {
+const REF_GROUPS = [
+  ["google", "google."], ["bing", "bing.com"], ["duckduckgo", "duckduckgo.com"], ["ecosia", "ecosia.org"], ["yahoo", "yahoo."],
+  ["youtube", "youtube.com"], ["whatsapp", "whatsapp.com"], ["facebook", "facebook.com"], ["instagram", "instagram.com"],
+  ["linkedin", "linkedin.com"], ["x-twitter", "twitter.com"], ["x-twitter", "t.co"], ["x-twitter", "x.com"], ["reddit", "reddit.com"],
+  ["github", "github."], ["tiktok", "tiktok.com"], ["snapchat", "snapchat.com"], ["discord", "discord."], ["telegram", "t.me"],
+  ["telegram", "telegram."], ["pinterest", "pinterest."], ["chatgpt-ia", "chatgpt.com"], ["chatgpt-ia", "perplexity.ai"],
+];
+// D'où vient la visite : seulement une catégorie (jamais l'adresse complète ni un nom de site libre).
+function refGroup(raw) {
+  const h = String(raw || "").toLowerCase().replace(/[^a-z0-9.-]/g, "").replace(/^www\./, "").slice(0, 80);
+  if (!h) return "direct";
+  if (h === "xearnes.com" || h.endsWith(".xearnes.com") || h.endsWith("niljen.github.io")) return "direct";
+  for (const [name, needle] of REF_GROUPS) if (h === needle || h.endsWith("." + needle) || (needle.endsWith(".") && (h.startsWith(needle) || h.includes("." + needle)))) return name;
+  return "autre";
+}
+async function countVisit(request, env, ref) {
   const KEEP = 400 * 86400, { day, hour } = swedenTime();
   const c = String((request.cf && request.cf.country) || "XX").replace(/[^A-Z]/g, "").slice(0, 2) || "XX";
   await addOne(env, "stats:d:" + day + ":visits", KEEP);
@@ -158,6 +173,7 @@ async function countVisit(request, env) {
   if (await seenToday(request, env, day, "vu")) {
     await addOne(env, "stats:d:" + day + ":visitors", KEEP);
     await addOne(env, "stats:d:" + day + ":vco:" + c, KEEP);
+    await addOne(env, "stats:d:" + day + ":ref:" + refGroup(ref), KEEP);
     const city = cityOf(request, c);
     if (city) await addOne(env, "stats:vcity:" + day + ":" + c + ":" + city, KEEP);
   }
@@ -222,7 +238,7 @@ export default {
     }
 
     if (path === "/visit" && request.method === "POST") {
-      if (ctx && ctx.waitUntil) ctx.waitUntil(countVisit(request, env));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(countVisit(request, env, new URL(request.url).searchParams.get("r")));
       return new Response(null, { status: 204, headers: corsHeaders });
     }
     if (request.method !== "POST") {
